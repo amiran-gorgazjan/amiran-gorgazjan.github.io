@@ -106,7 +106,7 @@ var main = function() {
   }
   init(width, height);
   postMessages();
-  function update() {
+  function updateUI() {
     if (frameCounter % framesPerTemperatureUpdate === 0) {
       temperature = calculateTemperature(atoms);
     }
@@ -126,7 +126,7 @@ var main = function() {
         numFullUpdates++;
         if (numFullUpdates % 10 === 0) {
           numFullUpdates = 0;
-          update();
+          requestAnimationFrame(updateUI);
         }
         postMessages();
       }
@@ -161,7 +161,7 @@ var main = function() {
     }
   });
 };
-var particles = 400;
+var particles = 2000;
 var atoms = new Float64Array(particles * numProps);
 var numWorkers = window.navigator.hardwareConcurrency * 2 + 1;
 var atomsPerWorker = Math.ceil(particles / numWorkers);
@@ -183,7 +183,7 @@ var temperature = 0;
 var elapsedTime = 0;
 var lastTimestamp = Date.now();
 var frameCounter = 0;
-var dtPerFrame = 0.001;
+var dtPerFrame = 0.01;
 var framesPerTemperatureUpdate = 10;
 var dt = dtPerFrame;
 var numFullUpdates = 0;

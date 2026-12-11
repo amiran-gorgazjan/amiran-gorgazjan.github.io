@@ -7,7 +7,7 @@
 import { X, Y, VX, VY, AX, AY, SIGMA, EPSILON, MASS, numProps } from "./constants";
 import { calculateTemperature } from "./utils";
 
-const particles = 400;
+const particles = 2000;
 
 const atoms = new Float64Array(particles * numProps);
 // const atoms : number[] = [];
@@ -130,7 +130,7 @@ function draw(ctx : CanvasRenderingContext2D, width: number, height: number) {
     frameCounter++;
 }
 
-const dtPerFrame = 0.001;
+const dtPerFrame = 0.01;
 const framesPerTemperatureUpdate = 10;
 const dt = dtPerFrame;
 let numFullUpdates = 0;
@@ -159,7 +159,7 @@ function main() {
     init(width, height);
     postMessages();
 
-    function update() {
+    function updateUI() {
         if (frameCounter % framesPerTemperatureUpdate === 0) {
             temperature = calculateTemperature(atoms);
         }
@@ -186,7 +186,7 @@ function main() {
 
                 if (numFullUpdates % 10 === 0) {
                     numFullUpdates = 0;
-                    update()
+                    requestAnimationFrame(updateUI);
                 }
                 postMessages();
             }
