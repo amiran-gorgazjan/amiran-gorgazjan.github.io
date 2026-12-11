@@ -11,6 +11,7 @@ var MASS = 8;
 var numProps = 9;
 
 // src/sideprojects/molecular-dynamics/utils.ts
+var kB = 0.00000000000000000000001380649;
 function calculateTemperature(atoms) {
   let totalKineticEnergy = 0;
   for (let i = 0;i < atoms.length; i += numProps) {
@@ -24,10 +25,24 @@ function calculateTemperature(atoms) {
   const temperature = 2 * totalKineticEnergy / (degreesOfFreedom * kB);
   return temperature;
 }
-var kB = 0.00000000000000000000001380649;
 
 // src/sideprojects/molecular-dynamics/molecular-dynamics.ts
-var createAtom = function(p) {
+var particles = 2000;
+var atoms = new Float64Array(particles * numProps);
+var numWorkers = window.navigator.hardwareConcurrency * 2 + 1;
+var atomsPerWorker = Math.ceil(particles / numWorkers);
+var workerConfigs = Array.from({ length: numWorkers }).map((_, i) => {
+  const worker = new Worker("./worker.js");
+  const start = i * atomsPerWorker;
+  const end = Math.min((i + 1) * atomsPerWorker, particles);
+  return {
+    worker,
+    range: [start, end],
+    busy: false,
+    updatedAtoms: null
+  };
+});
+function createAtom(p) {
   const arr = new Array(numProps);
   arr[X] = p.x;
   arr[Y] = p.y;
@@ -39,9 +54,9 @@ var createAtom = function(p) {
   arr[EPSILON] = p.epsilon;
   arr[MASS] = p.mass;
   return arr;
-};
-var init = function(width, height) {
-  const dist = 3.74;
+}
+function init(width, height) {
+  const dist = 3.4 * 1.1;
   const x0 = width / 2;
   const y0 = height / 2;
   const sigma = 3.4;
@@ -60,8 +75,15 @@ var init = function(width, height) {
       atoms[i * numProps + k] = atom[k];
     }
   }
-};
-var draw = function(ctx, width, height) {
+}
+var zoom = 1;
+var offsetX = 0;
+var offsetY = 0;
+var temperature = 0;
+var elapsedTime = 0;
+var lastTimestamp = Date.now();
+var frameCounter = 0;
+function draw(ctx, width, height) {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, width, height);
   for (let i = 0;i < atoms.length; i += numProps) {
@@ -85,8 +107,12 @@ var draw = function(ctx, width, height) {
   ctx.fillText(`Frame time: ${dt} ms`, 10, height - 40);
   ctx.fillText(`Number of worker threads: ${numWorkers}`, 10, height - 55);
   frameCounter++;
-};
-var postMessages = function() {
+}
+var dtPerFrame = 0.01;
+var framesPerTemperatureUpdate = 10;
+var dt = dtPerFrame;
+var numFullUpdates = 0;
+function postMessages() {
   workerConfigs.forEach((workerConfig) => {
     workerConfig.worker.postMessage({
       atoms,
@@ -95,8 +121,8 @@ var postMessages = function() {
     });
     workerConfig.busy = true;
   });
-};
-var main = function() {
+}
+function main() {
   const canvas = document.getElementById("canvas");
   const ctx = canvas.getContext("2d");
   const width = canvas.width;
@@ -160,31 +186,5 @@ var main = function() {
       offsetY -= dy * zoom;
     }
   });
-};
-var particles = 2000;
-var atoms = new Float64Array(particles * numProps);
-var numWorkers = window.navigator.hardwareConcurrency * 2 + 1;
-var atomsPerWorker = Math.ceil(particles / numWorkers);
-var workerConfigs = Array.from({ length: numWorkers }).map((_, i) => {
-  const worker = new Worker("./worker.js");
-  const start = i * atomsPerWorker;
-  const end = Math.min((i + 1) * atomsPerWorker, particles);
-  return {
-    worker,
-    range: [start, end],
-    busy: false,
-    updatedAtoms: null
-  };
-});
-var zoom = 1;
-var offsetX = 0;
-var offsetY = 0;
-var temperature = 0;
-var elapsedTime = 0;
-var lastTimestamp = Date.now();
-var frameCounter = 0;
-var dtPerFrame = 0.01;
-var framesPerTemperatureUpdate = 10;
-var dt = dtPerFrame;
-var numFullUpdates = 0;
+}
 main();

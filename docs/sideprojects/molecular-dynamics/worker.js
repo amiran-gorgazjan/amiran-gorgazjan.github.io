@@ -10,10 +10,10 @@ var EPSILON = 7;
 var numProps = 9;
 
 // src/sideprojects/molecular-dynamics/worker.ts
-var getForcePotential2 = function(epsilon, sigma, r) {
+function getForcePotential2(epsilon, sigma, r) {
   return -24 * epsilon * (2 * Math.pow(sigma / r, 12) - Math.pow(sigma / r, 6)) / r;
-};
-var calculateLJBetweenAtoms = function(atoms, i, j) {
+}
+function calculateLJBetweenAtoms(atoms, i, j) {
   const x1 = atoms[i + X];
   const y1 = atoms[i + Y];
   const x2 = atoms[j + X];
@@ -31,8 +31,8 @@ var calculateLJBetweenAtoms = function(atoms, i, j) {
   const forceX = forceMagnitude * dx / r;
   const forceY = forceMagnitude * dy / r;
   return [forceX, forceY];
-};
-var updateVerlet = function(atoms, range, dt) {
+}
+function updateVerlet(atoms, range, dt) {
   const startIdx = range[0] * numProps;
   const endIdx = range[1] * numProps;
   for (let i = startIdx;i < endIdx; i += numProps) {
@@ -62,7 +62,7 @@ var updateVerlet = function(atoms, range, dt) {
     atoms[i + AX] = new_ax;
     atoms[i + AY] = new_ay;
   }
-};
+}
 onmessage = function(event) {
   const atoms = event.data.atoms;
   const range = event.data.range;
