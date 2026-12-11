@@ -10,6 +10,10 @@ const fieldsMap = {
 };
 
 function addCreature(world, creature) {
+    if (world.grass[creature.x][creature.y] === null) {
+        return;
+    }
+
     const name = creature.constructor.name;
     console.log(name);
 

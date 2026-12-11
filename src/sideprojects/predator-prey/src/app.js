@@ -23,6 +23,7 @@ const world = {
 // Controls
 const canvasControls = new CanvasControls({
     canvas: '#canvas',
+    tool: '#canvas-tool',
 });
 
 canvasControls.on('click.canvas', pos => {
@@ -44,6 +45,26 @@ canvasControls.on('click.canvas', pos => {
     }
 });
 
+canvasControls.on('edit.canvas', (cells, blocked) => {
+    cells.forEach(({ x, y }) => {
+        if (blocked) {
+            world.grass[x][y] = null;
+            world.rabbitField[x][y] = null;
+            world.wolfField[x][y] = null;
+        } else if (world.grass[x][y] === null) {
+            world.grass[x][y] = 0;
+        }
+    });
+
+    if (blocked) {
+        const onHabitat = creature => world.grass[creature.x][creature.y] !== null;
+        world.rabbits = world.rabbits.filter(onHabitat);
+        world.wolves = world.wolves.filter(onHabitat);
+    }
+
+    renderWorld();
+});
+
 canvasControls.connect();
 
 // Loop
@@ -51,6 +72,18 @@ canvasControls.connect();
 // updateCreatures = stats.createMeasuredFunction(updateCreatures);
 // renderField = stats.createMeasuredFunction(renderField);
 // renderCreatures = stats.createMeasuredFunction(renderCreatures);
+
+function renderWorld() {
+    renderField(world.grass, ctx);
+
+    if (settings.showRabbits.value) {
+        renderCreatures(world, 'rabbits', ctx);
+    }
+
+    if (settings.showWolves.value) {
+        renderCreatures(world, 'wolves', ctx);
+    }
+}
 
 function loop() {
     stats.steps += 1;
@@ -63,15 +96,7 @@ function loop() {
     updateCreatures(world, 'wolves');
     removeCreatures(world, 'rabbits')
 
-    renderField(world.grass, ctx);
-
-    if (settings.showRabbits.value) {
-        renderCreatures(world, 'rabbits', ctx);
-    }
-
-    if (settings.showWolves.value) {
-        renderCreatures(world, 'wolves', ctx);
-    }
+    renderWorld();
 
     if (stats.steps % 10 === 0) {
         stats.measureWorldState(world);

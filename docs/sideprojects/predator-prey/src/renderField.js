@@ -9,6 +9,14 @@ function renderField(field, ctx) {
             const index = y * (width * 4) + x * 4;
             const value = field[x][y];
 
+            if (value === null) {
+                imageData.data[index] = 142;
+                imageData.data[index + 1] = 152;
+                imageData.data[index + 2] = 161;
+                imageData.data[index + 3] = 255;
+                continue;
+            }
+
             imageData.data[index] = 70 + (value * 50);
             imageData.data[index + 1] = 255;
             imageData.data[index + 2] = 0;

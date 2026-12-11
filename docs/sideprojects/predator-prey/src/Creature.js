@@ -93,7 +93,7 @@ class Creature {
             return this.kill(this, ownIndex, ownField);
         }
 
-        if (this.tryGiveBirth(ownIndex, ownField, eatField, predatorField, predatorIndex)) {
+        if (this.tryGiveBirth(ownIndex, ownField, eatField, predatorField, predatorIndex, grassField)) {
             if (this.energy <= this.minEnergy) {
                 return this.kill(this, ownIndex, ownField);
             }
@@ -113,14 +113,14 @@ class Creature {
 
         // this.poop(grassField);
 
-        if (this.tryMove(ownField, eatField)) {
+        if (this.tryMove(ownField, eatField, grassField)) {
             return;
         }
     }
 
-    tryGiveBirth(ownIndex, ownField, eatField, predatorField, predatorIndex) {
+    tryGiveBirth(ownIndex, ownField, eatField, predatorField, predatorIndex, grassField) {
         if (this.energy >= this.birthingEnergy && this.energy - this.energyGiven >= 0) {
-            const pos = this.getFreePosition(ownField, eatField);
+            const pos = this.getFreePosition(ownField, eatField, grassField);
 
             if (pos) {
                 if (this.canBirthPredator && Math.random() > 0.999) {
@@ -192,7 +192,7 @@ class Creature {
         return false;
     }
 
-    tryMove(ownField, eatField) {
+    tryMove(ownField, eatField, grassField) {
         const random = config.random[this.pointer];
 
         if (random > this.moveProbability) {
@@ -207,7 +207,7 @@ class Creature {
             return false;
         }
 
-        const pos = this.getFreePosition(ownField, eatField);
+        const pos = this.getFreePosition(ownField, eatField, grassField);
 
         // Don't move if there's no available grid spot to move to
         if (!pos) {
@@ -220,7 +220,7 @@ class Creature {
         return true;
     }
 
-    getFreePosition(ownField, eatField) {
+    getFreePosition(ownField, eatField, grassField) {
         const width = ownField.length;
         const height = ownField[0].length;
 
@@ -236,8 +236,12 @@ class Creature {
             const x = fast_mod(this.x + offset[0], width);
             const y = fast_mod(this.y + offset[1], height);
 
-            // Same type of creature is already on tile
-            if (ownField[x][y] !== null) {
+            if (ownField[x][y] !== null || grassField[x][y] === null) {
+                continue;
+            }
+
+            const betweenBarriers = grassField[this.x][y] === null && grassField[x][this.y] === null;
+            if (betweenBarriers) {
                 continue;
             }
 

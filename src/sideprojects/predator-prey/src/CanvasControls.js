@@ -2,20 +2,89 @@ class CanvasControls extends Observable {
     constructor(selectors) {
         super();
         this.canvasEl = document.querySelector(selectors.canvas);
+        this.toolEl = document.querySelector(selectors.tool);
     }
 
     connect() {
-        this.canvasEl.addEventListener('click', event => {
-            const widthRatio = event.target.width / event.target.clientWidth;
-            const heightRatio = event.target.height / event.target.clientHeight;
-            
-            let x = Math.floor(event.offsetX * widthRatio);
-            let y = Math.floor(event.offsetY * heightRatio);
+        const canvas = this.canvasEl;
+        const updateTouchAction = () => {
+            canvas.style.touchAction = this.toolEl.value === 'animal' ? '' : 'none';
+        };
+        this.toolEl.addEventListener('change', updateTouchAction);
+        updateTouchAction();
 
-            x = Math.min(Math.max(0, x), event.target.width);
-            y = Math.min(Math.max(0, y), event.target.height);
-
-            this.trigger(`click.canvas`, { x, y });
+        canvas.addEventListener('click', event => {
+            const position = this.getPosition(event);
+            if (this.toolEl.value === 'animal' && position) {
+                this.trigger('click.canvas', position);
+            }
         });
+
+        let stroke;
+        const draw = event => {
+            if (!stroke || event.pointerId !== stroke.pointerId) {
+                return;
+            }
+
+            const previousPosition = stroke.position;
+            const position = this.getPosition(event);
+            stroke.position = position;
+            if (!position) {
+                return;
+            }
+            if (!previousPosition) {
+                this.trigger('edit.canvas', [position], stroke.blocked);
+                return;
+            }
+
+            const dx = position.x - previousPosition.x;
+            const dy = position.y - previousPosition.y;
+            const steps = Math.max(Math.abs(dx), Math.abs(dy));
+            const cells = [];
+            for (let i = 1; i <= steps; i += 1) {
+                cells.push({
+                    x: Math.round(previousPosition.x + dx * i / steps),
+                    y: Math.round(previousPosition.y + dy * i / steps),
+                });
+            }
+
+            if (cells.length) {
+                this.trigger('edit.canvas', cells, stroke.blocked);
+            }
+        };
+
+        const endStroke = event => {
+            if (stroke && event.pointerId === stroke.pointerId) {
+                stroke = undefined;
+            }
+        };
+
+        canvas.addEventListener('pointerdown', event => {
+            if (this.toolEl.value === 'animal' || stroke || event.button !== 0) {
+                return;
+            }
+
+            stroke = { pointerId: event.pointerId, blocked: this.toolEl.value === 'barrier' };
+            canvas.setPointerCapture(event.pointerId);
+            draw(event);
+        });
+        canvas.addEventListener('pointermove', draw);
+        canvas.addEventListener('pointerup', event => {
+            draw(event);
+            endStroke(event);
+        });
+        canvas.addEventListener('pointercancel', endStroke);
+        canvas.addEventListener('lostpointercapture', endStroke);
+    }
+
+    getPosition(event) {
+        const canvas = this.canvasEl;
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.floor((event.clientX - rect.left) * canvas.width / rect.width);
+        const y = Math.floor((event.clientY - rect.top) * canvas.height / rect.height);
+
+        if (x >= 0 && x < canvas.width && y >= 0 && y < canvas.height) {
+            return { x, y };
+        }
     }
 }

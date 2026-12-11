@@ -6,7 +6,7 @@ function updateGrass(grass, settings) {
 
     for (let x = 0; x < width; x = x + 1) {
         for (let y = 0; y < height; y = y + 1) {
-            if (grass[x][y] < maxEnergy) {
+            if (grass[x][y] !== null && grass[x][y] < maxEnergy) {
                 grass[x][y] += growthRate;
 
                 if (grass[x][y] > maxEnergy) {
