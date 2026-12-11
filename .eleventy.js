@@ -1,11 +1,11 @@
-const { exec } = require("child_process");
+const { execFileSync } = require("node:child_process");
 const syntaxHighlight = require("@11ty/eleventy-plugin-syntaxhighlight");
 
 module.exports = function(eleventyConfig) {
-    eleventyConfig.on('eleventy.before', async ({ dir, runMode, outputMode }) => {
-        await exec('bun run build-terminal', { stdio: 'inherit' });
-        await exec('bun run build-molecular-dynamics', { stdio: 'inherit' });
-        await exec('bun run build-molecular-dynamics-worker', { stdio: 'inherit' });
+    eleventyConfig.on('eleventy.before', () => {
+        execFileSync("bun", ["run", "build-terminal"], { stdio: "inherit" });
+        execFileSync("bun", ["run", "build-molecular-dynamics"], { stdio: "inherit" });
+        execFileSync("bun", ["run", "build-molecular-dynamics-worker"], { stdio: "inherit" });
     });
 
     eleventyConfig.addWatchTarget("./src/");
@@ -14,12 +14,13 @@ module.exports = function(eleventyConfig) {
     eleventyConfig.addPassthroughCopy("src/images");
     eleventyConfig.addPassthroughCopy("src/tests");
     eleventyConfig.addPassthroughCopy("src/modules/**/*.{wav,mp3,ogg}");
+    // Copy the standalone demos as-is, including their HTML.
+    eleventyConfig.ignores.add("src/sideprojects/molecular-dynamics-js/**");
+    eleventyConfig.ignores.add("src/sideprojects/predator-prey/**");
     eleventyConfig.addPassthroughCopy({
-        './sideprojects/molecular-dynamics-js/public/': 'sideprojects/molecular-dynamics-js',
+        "src/sideprojects/molecular-dynamics-js/public": "sideprojects/molecular-dynamics-js",
     });
-    eleventyConfig.addPassthroughCopy({
-        './sideprojects/predator-prey': 'sideprojects/predator-prey',
-    });
+    eleventyConfig.addPassthroughCopy("src/sideprojects/predator-prey");
     // eleventyConfig.addPassthroughCopy("build");
     eleventyConfig.addPlugin(syntaxHighlight);
 

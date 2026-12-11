@@ -1,15 +1,22 @@
 # amiran-gorgazjan.github.io
 
-To install dependencies:
+## Development
 
-```bash
+```sh
 bun install
+bun run dev
 ```
 
-To run:
+Run `bun run build` to update the site files in `docs/`.
 
-```bash
-bun run index.ts
-```
+## Side projects
 
-This project was created using `bun init` in bun v1.0.2. [Bun](https://bun.sh) is a fast all-in-one JavaScript runtime.
+Edit the demos in `src/sideprojects/`. The site build writes their files to `docs/sideprojects/`.
+
+| Source folder | Site URL |
+| --- | --- |
+| `src/sideprojects/predator-prey/` | `/sideprojects/predator-prey/` |
+| `src/sideprojects/molecular-dynamics-js/` | `/sideprojects/molecular-dynamics-js/` |
+| `src/sideprojects/molecular-dynamics/` (TypeScript prototype) | `/sideprojects/molecular-dynamics/` |
+
+Eleventy copies the original Molecular Dynamics demo's `public/` folder. If you edit its JavaScript source, [rebuild its bundle](src/sideprojects/molecular-dynamics-js/README.md#rebuild-the-bundle) before running the site build.
