@@ -297,23 +297,27 @@ class Rabbit extends Creature {
         return 1 / (1 + ((toughness - this.digestion) / 0.25) ** 2);
     }
 
+    canGraze({ eatField, toughness }, { x, y }) {
+        return eatField[x][y] * this.foodMatch(toughness[x][y]) >= this.minEatEnergy;
+    }
+
     tryGraze(fields) {
         if (this.adjacentGrazingProbability > 0 && Math.random() < this.adjacentGrazingProbability) {
             const neighbor = this.getFreePosition(fields);
-            if (neighbor && this.eatGrass(fields, neighbor, 0.25)) {
-                return true;
+            if (neighbor && this.canGraze(fields, neighbor)) {
+                const fox = fields.predatorField[this.x][this.y];
+                if (fox && fox.energy > this.energy) {
+                    return false;
+                }
+                return this.eatGrass(fields, neighbor, 0.25);
             }
         }
-        return this.eatGrass(fields, this, 0.5);
+        return this.canGraze(fields, this) && this.eatGrass(fields, this, 0.5);
     }
 
     eatGrass({ eatField, toughness }, { x, y }, limit) {
         const grassEnergy = eatField[x][y];
         const match = this.foodMatch(toughness[x][y]);
-        if (grassEnergy * match < this.minEatEnergy) {
-            return false;
-        }
-
         const bite = Math.min(grassEnergy, this.energy * limit);
         this.energy += bite * this.grassEatEfficiency * match;
         eatField[x][y] -= bite;
