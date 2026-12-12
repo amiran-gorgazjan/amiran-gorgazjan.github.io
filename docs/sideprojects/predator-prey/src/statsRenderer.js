@@ -101,7 +101,7 @@ const statsRenderer = {
             }
         }
 
-        const upperLimit = trait === 'moveProbability' ? 100 : Infinity;
+        const upperLimit = traitDefinitions[trait].max ?? Infinity;
         const span = 12 * binSize;
         const minValue = busiest ? Math.max(0, Math.min(smallest - 2.5 * binSize, upperLimit - span)) : 0;
         const maxValue = busiest ? Math.max(largest + 2.5 * binSize, minValue + span) : Math.max(1, span);
@@ -114,7 +114,7 @@ const statsRenderer = {
         const { ctx, x, y, bottom, left, columnWidth } = layout;
         const binHeight = Math.max(1.5, Math.abs(y(binSize) - y(0)));
 
-        ctx.fillStyle = population === 'rabbits' ? rabbitColor : predatorColor;
+        ctx.fillStyle = { rabbits: rabbitColor, wolves: predatorColor, vegetation: '#8bdb74' }[population];
         for (const [i, frame] of frames.entries()) {
             for (const [bin, count] of frame.traits[population][trait]) {
                 ctx.globalAlpha = 0.15 + 0.8 * Math.sqrt(count / busiest);

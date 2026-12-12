@@ -25,6 +25,7 @@ const world = {
     height,
     tick: 0,
     grass: create2dArray(1, width, height),
+    toughness: create2dArray(0.5, width, height),
     waste: new WasteField(),
     rabbitField: create2dArray(null, width, height),
     rabbits: [],
@@ -59,7 +60,7 @@ function renderWorld() {
         creatureRenderer = new CreatureRenderer(animalCtx, displayed);
     }
 
-    terrainRenderer.render(world.grass, frame?.terrain);
+    terrainRenderer.render(world, frame?.terrain);
     const animal = frame ? null : inspected?.animals.find(isPresent);
     creatureRenderer.render(displayed, { selectedLineageId, inspected: animal });
 }
@@ -91,7 +92,10 @@ function renderInspection() {
         return;
     }
     if (!inspected.animals.length) {
-        ui.inspection.textContent = `Cell ${inspected.x}, ${inspected.y} is empty.`;
+        const { x, y } = inspected;
+        const energy = world.grass[x][y];
+        ui.inspection.textContent = energy === null ? 'Barrier'
+            : `Vegetation energy ${numberFormat.format(energy)} · Toughness ${numberFormat.format(world.toughness[x][y])}`;
         return;
     }
 
@@ -102,8 +106,9 @@ function renderInspection() {
             return `${label} died.`;
         }
         const family = animal.lineageId ? ` · Lineage ${animal.lineageId}` : '';
+        const diet = animal instanceof Rabbit ? ` · Digestion ${numberFormat.format(animal.digestion)}` : '';
         const origin = animal.parentId === null ? 'Founder' : `Parent ${animal.parentId}`;
-        return `${label}${family} · ${origin}\nEnergy ${numberFormat.format(animal.energy)} · Offspring energy ${numberFormat.format(animal.energyGiven)} · Birth threshold ${numberFormat.format(animal.birthingEnergy)} · Breeding cooldown ${numberFormat.format(Math.round(animal.breedingCooldown))} ticks · Move chance ${numberFormat.format(animal.moveProbability * 100)}%`;
+        return `${label}${family} · ${origin}\nEnergy ${numberFormat.format(animal.energy)} · Offspring energy ${numberFormat.format(animal.energyGiven)} · Birth threshold ${numberFormat.format(animal.birthingEnergy)} · Breeding cooldown ${numberFormat.format(Math.round(animal.breedingCooldown))} ticks · Move chance ${numberFormat.format(animal.moveProbability * 100)}%${diet}`;
     }).join('\n');
 }
 
@@ -132,7 +137,7 @@ function updateTraitOptions() {
         const { label, unit } = traitDefinitions[key];
         ui.trait.add(new Option(unit ? `${label} (${unit})` : label, key));
     }
-    ui.trait.value = keys.includes(previous) ? previous : 'energyGiven';
+    ui.trait.value = keys.includes(previous) ? previous : keys[0];
 }
 
 function renderHistory() {
@@ -199,12 +204,12 @@ function showFrame(nextFrame) {
 function step() {
     world.tick += 1;
     if (world.tick % 2 === 0) {
-        updateGrass(world.grass, settings);
+        updateGrass(world, settings);
     }
     updateCreatures(world, 'rabbits');
     updateCreatures(world, 'wolves');
     removeCreatures(world, 'rabbits');
-    world.waste.advance(world.grass);
+    world.waste.advance(world);
 
     if (world.tick % stats.sampleInterval === 0) {
         stats.measureWorldState(world);
@@ -250,6 +255,7 @@ canvasControls.on('edit.canvas', (cells, blocked) => {
     for (const { x, y } of cells) {
         if (blocked) {
             world.grass[x][y] = null;
+            world.toughness[x][y] = 0.5;
             world.rabbitField[x][y] = null;
             world.wolfField[x][y] = null;
         } else if (world.grass[x][y] === null) {
@@ -293,6 +299,7 @@ ui.mapSizeForm.addEventListener('submit', event => {
     const width = Number(ui.mapSize.value);
     const height = width / 2;
     world.grass = resizeField(world.grass, width, height, 1);
+    world.toughness = resizeField(world.toughness, width, height, 0.5);
     world.rabbitField = resizeField(world.rabbitField, width, height, null);
     world.wolfField = resizeField(world.wolfField, width, height, null);
     world.width = width;

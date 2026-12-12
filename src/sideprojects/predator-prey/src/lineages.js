@@ -22,7 +22,10 @@ class RabbitLineages {
             while (ancestors.length) {
                 const node = ancestors.pop();
                 const parent = records.get(node.parent);
-                const record = { node, parent, children: 0, count: 0, sum: 0, squares: 0 };
+                const record = {
+                    node, parent, children: 0, count: 0,
+                    energy: 0, energySquares: 0, digestion: 0, digestionSquares: 0,
+                };
                 records.set(node, record);
                 if (parent) {
                     parent.children += 1;
@@ -32,17 +35,21 @@ class RabbitLineages {
             const record = records.get(rabbit.ancestry);
             record.rabbit = rabbit;
             record.count = 1;
-            record.sum = rabbit.energyGiven;
-            record.squares = rabbit.energyGiven ** 2;
+            record.energy = rabbit.energyGiven;
+            record.energySquares = rabbit.energyGiven ** 2;
+            record.digestion = rabbit.digestion;
+            record.digestionSquares = rabbit.digestion ** 2;
         }
 
         const branches = Array.from(records.values());
         for (let i = branches.length - 1; i >= 0; i--) {
-            const { parent, count, sum, squares } = branches[i];
+            const { parent, count, energy, energySquares, digestion, digestionSquares } = branches[i];
             if (parent) {
                 parent.count += count;
-                parent.sum += sum;
-                parent.squares += squares;
+                parent.energy += energy;
+                parent.energySquares += energySquares;
+                parent.digestion += digestion;
+                parent.digestionSquares += digestionSquares;
             }
         }
 
@@ -88,17 +95,25 @@ class RabbitLineages {
         return lineages.filter(({ count }) => count > 0);
     }
 
-    isSeparated({ parent, count, sum, squares }, minimumCount) {
+    isSeparated(branch, minimumCount) {
+        const { parent, count } = branch;
         if (!parent || count < minimumCount || parent.count - count < minimumCount) {
             return false;
         }
 
+        return this.traitSeparated(branch, 'energy', 'energySquares') ||
+            this.traitSeparated(branch, 'digestion', 'digestionSquares');
+    }
+
+    traitSeparated(branch, key, squaresKey) {
+        const { parent, count } = branch;
+        const sum = branch[key];
         const peerCount = parent.count - count;
         const mean = sum / count;
-        const peerMean = (parent.sum - sum) / peerCount;
-        const spread = Math.sqrt(Math.max(0, squares / count - mean ** 2));
-        const peerSpread = Math.sqrt(Math.max(0, (parent.squares - squares) / peerCount - peerMean ** 2));
-        const minimumGap = Math.max(0.05, 0.18 * parent.sum / parent.count, 1.15 * (spread + peerSpread));
+        const peerMean = (parent[key] - sum) / peerCount;
+        const spread = Math.sqrt(Math.max(0, branch[squaresKey] / count - mean ** 2));
+        const peerSpread = Math.sqrt(Math.max(0, (parent[squaresKey] - branch[squaresKey]) / peerCount - peerMean ** 2));
+        const minimumGap = Math.max(0.05, 0.18 * parent[key] / parent.count, 1.15 * (spread + peerSpread));
         return Math.abs(mean - peerMean) >= minimumGap;
     }
 }

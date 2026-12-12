@@ -8,12 +8,12 @@ class WasteField {
         this.pending.push({ x, y, id, species, energy });
     }
 
-    advance(grass) {
+    advance({ grass, toughness }) {
         const maxEnergy = settings.maxVegetationEnergy.value;
         for (const { x, y, energy } of this.active) {
             const grassEnergy = grass[x]?.[y];
             if (grassEnergy != null && grassEnergy < maxEnergy) {
-                grass[x][y] = Math.min(maxEnergy, grassEnergy + energy);
+                grass[x][y] = Math.min(grassCapacity(toughness[x][y], maxEnergy), grassEnergy + energy);
             }
         }
         this.active = this.pending;

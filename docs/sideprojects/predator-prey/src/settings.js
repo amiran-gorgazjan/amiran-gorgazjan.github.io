@@ -44,8 +44,13 @@ const settings = {
                 type: 'range',
                 min: 1, step: 1, max: 100, value: 10,
             },
+            digestion: {
+                label: 'Digestion specialization (soft to tough)',
+                type: 'range',
+                min: 0, step: 0.01, max: 1, value: 0.5,
+            },
             minEatEnergy: {
-                label: 'Minimum energy for vegetation to be to move towards it',
+                label: 'Minimum digestible grass energy',
                 path: 'genetics.Rabbit.minEatEnergy',
                 type: 'range',
                 min: 0.1, step: 0.1, max: 2, value: 0.1,

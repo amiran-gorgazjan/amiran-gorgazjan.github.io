@@ -10,24 +10,26 @@ function packPixel(red, green, blue, alpha = 255) {
     return packedColor[0];
 }
 
-function grassTone(energy, maxEnergy) {
+function grassTone(energy, maxEnergy, toughness) {
     if (energy === null) {
         return barrierTone;
     }
-    return Math.round(254 * Math.min(1, energy / maxEnergy));
+    const density = Math.round(254 * Math.min(1, energy / grassCapacity(toughness, maxEnergy)));
+    return Math.round(toughness * 32) * 256 + density;
 }
 
-const terrainColors = Uint32Array.from({ length: 256 }, (_, tone) => {
+const terrainColors = Uint32Array.from({ length: 33 * 256 }, (_, index) => {
+    const tone = index % 256;
+    const toughness = Math.floor(index / 256) / 32;
     if (tone === barrierTone) {
         return packPixel(106, 112, 122);
     }
-    // Keep sparse grass bright and shift denser growth toward yellow-green.
     const fraction = tone / 254;
     const brightness = fraction ** 0.22;
-    const yellowShift = Math.cbrt(fraction);
-    const red = 19 + (12 + 121 * yellowShift) * brightness;
-    const green = 27 + 149 * brightness;
-    const blue = 24 + (35 - 25 * yellowShift) * brightness;
+    const yellowShift = Math.cbrt(fraction) * (1 - toughness);
+    const red = 19 + (12 + 142 * yellowShift) * brightness;
+    const green = 27 + (174 - 78 * toughness) * brightness;
+    const blue = 24 + (14 + 63 * toughness - 12 * yellowShift) * brightness;
     return packPixel(red, green, blue);
 });
 
@@ -38,7 +40,7 @@ class TerrainRenderer {
         this.pixels = new Uint32Array(this.image.data.buffer);
     }
 
-    render(grass, terrain) {
+    render({ grass, toughness }, terrain) {
         const { width, height } = this.image;
         const { pixels } = this;
         if (terrain) {
@@ -50,7 +52,7 @@ class TerrainRenderer {
             for (let x = 0; x < width; x++) {
                 const column = grass[x];
                 for (let y = 0; y < height; y++) {
-                    pixels[y * width + x] = terrainColors[grassTone(column[y], maxEnergy)];
+                    pixels[y * width + x] = terrainColors[grassTone(column[y], maxEnergy, toughness[x][y])];
                 }
             }
         }

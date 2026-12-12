@@ -2,13 +2,16 @@ const traitDefinitions = {
     energyGiven: { label: 'Offspring energy', scale: 100 },
     birthingEnergy: { label: 'Birth threshold', scale: 100 },
     breedingCooldown: { label: 'Breeding cooldown', scale: 1, unit: 'ticks' },
-    moveProbability: { label: 'Move probability', scale: 1, unit: '%' },
-    minEatEnergy: { label: 'Minimum grass energy', scale: 1000 },
+    moveProbability: { label: 'Move probability', scale: 1, unit: '%', max: 100 },
+    digestion: { label: 'Digestion specialization', scale: 100, max: 1 },
+    toughness: { label: 'Toughness', scale: 100, max: 1 },
+    minEatEnergy: { label: 'Minimum digestible grass energy', scale: 1000 },
 };
 
 const populationTraits = {
     rabbits: Object.keys(settings.genetics.Rabbit),
     wolves: Object.keys(settings.genetics.Wolf),
+    vegetation: ['toughness'],
 };
 
 function traitValue(animal, key) {
@@ -17,14 +20,18 @@ function traitValue(animal, key) {
     return animal[key];
 }
 
+function countTrait(bins, value, scale) {
+    const bin = Math.round(value * scale) / scale;
+    bins.set(bin, (bins.get(bin) ?? 0) + 1);
+}
+
 function measureTraits(animals, keys) {
     const distributions = {};
     for (const key of keys) {
         const { scale } = traitDefinitions[key];
         const bins = new Map();
         for (const animal of animals) {
-            const bin = Math.round(traitValue(animal, key) * scale) / scale;
-            bins.set(bin, (bins.get(bin) ?? 0) + 1);
+            countTrait(bins, traitValue(animal, key), scale);
         }
         distributions[key] = bins;
     }
@@ -43,6 +50,7 @@ const stats = {
         const traits = {
             rabbits: measureTraits(world.rabbits, populationTraits.rabbits),
             wolves: measureTraits(world.wolves, populationTraits.wolves),
+            vegetation: { toughness: new Map() },
         };
         const CellArray = world.width * world.height > 2 ** 16 ? Uint32Array : Uint16Array;
         const rabbitCells = new CellArray(world.rabbits.length);
@@ -57,10 +65,15 @@ const stats = {
             wolfCells[index] = wolf.y * world.width + wolf.x;
         }
 
-        const terrain = new Uint8Array(world.width * world.height);
+        const terrain = new Uint16Array(world.width * world.height);
         for (let y = 0; y < world.height; y++) {
             for (let x = 0; x < world.width; x++) {
-                terrain[y * world.width + x] = grassTone(world.grass[x][y], settings.maxVegetationEnergy.value);
+                const energy = world.grass[x][y];
+                const toughness = world.toughness[x][y];
+                terrain[y * world.width + x] = grassTone(energy, settings.maxVegetationEnergy.value, toughness);
+                if (energy > 0) {
+                    countTrait(traits.vegetation.toughness, toughness, traitDefinitions.toughness.scale);
+                }
             }
         }
 

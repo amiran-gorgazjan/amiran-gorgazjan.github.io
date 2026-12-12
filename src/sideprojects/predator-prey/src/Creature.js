@@ -18,8 +18,8 @@ function isBlockedMove(grass, x, y, nextX, nextY) {
     return grass[nextX][nextY] === null || (grass[x][nextY] === null && grass[nextX][y] === null);
 }
 
-function randomTerm(value) {
-    return ;
+function mutateTrait(value, range = settings.mutationRate) {
+    return keep(value + (Math.random() - 0.5) * range).between(0, 1);
 }
 
 function randomise(value, rate) {
@@ -86,7 +86,7 @@ class Creature {
     }
 
     superStep(fields) {
-        const { ownIndex, ownField, eatField } = fields;
+        const { ownIndex, ownField } = fields;
         this.increasePointer();
 
         this.age += 1;
@@ -105,7 +105,7 @@ class Creature {
             return;
         }
 
-        if (this.tryEatGrassAtCurrentPosition(eatField)) {
+        if (this.tryEatGrassAtCurrentPosition(fields)) {
             return;
         }
 
@@ -116,13 +116,14 @@ class Creature {
         this.tryMove(fields, metabolicLoss);
     }
 
-    tryGiveBirth({ ownIndex, ownField, eatField, predatorField, predatorIndex, grassField, recordPredatorBirth }) {
+    tryGiveBirth(fields) {
+        const { ownIndex, ownField, predatorField, predatorIndex, recordPredatorBirth } = fields;
         if (this.age < this.nextBreedingAge) {
             return false;
         }
 
         if (this.energy >= this.birthingEnergy && this.energy - this.energyGiven >= 0) {
-            const pos = this.getFreePosition(ownField, eatField, grassField);
+            const pos = this.getFreePosition(fields);
 
             if (pos) {
                 if (
@@ -160,33 +161,23 @@ class Creature {
         return false;
     }
 
-    tryEatGrassAtCurrentPosition(eatField) {
+    tryEatGrassAtCurrentPosition({ eatField, toughness }) {
         const grassEnergy = eatField[this.x][this.y];
-
-        if (
-            // Is grass
-            typeof grassEnergy === 'number' &&
-            // Is big enough grass
-            grassEnergy >= this.minEatEnergy
-        ) {
-            // You can only eat half your body size in one step
-            let maxConsumableEnergy = this.energy * 0.5;
-
-            if (grassEnergy >= maxConsumableEnergy) {
-                this.energy += maxConsumableEnergy * this.grassEatEfficiency;
-                eatField[this.x][this.y] -= maxConsumableEnergy;
-            } else {
-                this.energy += grassEnergy * this.grassEatEfficiency;
-                eatField[this.x][this.y] = 0;
-            }
-
-            return true;
+        if (typeof grassEnergy !== 'number') {
+            return false;
+        }
+        const match = this.foodMatch(toughness[this.x][this.y]);
+        if (grassEnergy * match < this.minEatEnergy) {
+            return false;
         }
 
-        return false;
+        const bite = Math.min(grassEnergy, this.energy * 0.5);
+        this.energy += bite * this.grassEatEfficiency * match;
+        eatField[this.x][this.y] -= bite;
+        return true;
     }
 
-    tryCatchCreatureAtCurrentPosition({ ownField, eatField, eatIndex, grassField }) {
+    tryCatchCreatureAtCurrentPosition({ ownField, eatField, eatIndex, grassField, toughness }) {
         const prey = eatField[this.x][this.y];
         const canCatch = prey !== null && typeof prey === 'object' && prey.energy < this.energy;
         if (!canCatch) {
@@ -196,7 +187,7 @@ class Creature {
         const speedAdvantage = prey.moveProbability - this.moveProbability;
         const fleeChance = keep(0.35 + 0.6 * speedAdvantage).between(0.05, 0.95);
         if (Math.random() < fleeChance) {
-            const exit = prey.getFreePosition(eatField, grassField, grassField, ownField);
+            const exit = prey.getFreePosition({ ownField: eatField, eatField: grassField, grassField, toughness }, ownField);
             if (exit) {
                 prey.moveTo(exit, eatField);
                 return true;
@@ -208,7 +199,8 @@ class Creature {
         return true;
     }
 
-    tryMove({ ownField, eatField, grassField, waste }, metabolicLoss) {
+    tryMove(fields, metabolicLoss) {
+        const { ownField, waste } = fields;
         const random = config.random[this.pointer];
 
         if (random > this.moveProbability) {
@@ -226,7 +218,7 @@ class Creature {
         const isRabbit = this instanceof Rabbit;
         const scent = waste?.foxScent;
         const respondToScent = scent?.size && Math.random() < (isRabbit ? 0.6 : 0.15);
-        const pos = this.getFreePosition(ownField, eatField, grassField, null, respondToScent ? scent : null);
+        const pos = this.getFreePosition(fields, null, respondToScent ? scent : null);
 
         // Don't move if there's no available grid spot to move to
         if (!pos) {
@@ -242,7 +234,7 @@ class Creature {
         return true;
     }
 
-    getFreePosition(ownField, eatField, grassField, avoidField, scent) {
+    getFreePosition({ ownField, eatField, grassField, toughness }, avoidField, scent) {
         const width = ownField.length;
         const height = ownField[0].length;
 
@@ -265,7 +257,7 @@ class Creature {
 
             const food = eatField[x][y];
             const hasFood = typeof food === 'number'
-                ? food >= this.minEatEnergy
+                ? food * this.foodMatch(toughness[x][y]) >= this.minEatEnergy
                 : food !== null && typeof food === 'object';
             const mark = scent?.get(x + y * width);
             let score = hasFood ? 2 : 0;
@@ -306,9 +298,16 @@ class Creature {
 class Rabbit extends Creature {
     constructor(pos, genetics, parent) {
         super(pos, genetics, parent);
+        this.digestion = settings.evolve.value && parent
+            ? mutateTrait(parent.digestion, settings.mutationRate / 4)
+            : settings.genetics.Rabbit.digestion.value;
         this.ancestry = { parent: parent?.ancestry ?? null, lineageId: 0, streak: 0 };
         this.lineageId = parent?.lineageId ?? 0;
         this.canBirthPredator = true;
+    }
+
+    foodMatch(toughness) {
+        return 1 / (1 + ((toughness - this.digestion) / 0.25) ** 2);
     }
 
     step(world) {
@@ -323,6 +322,7 @@ class Rabbit extends Creature {
             recordPredatorBirth: world.recordPredatorBirth,
 
             grassField: world.grass,
+            toughness: world.toughness,
             waste: world.waste,
         });
     }
@@ -338,6 +338,7 @@ class Wolf extends Creature {
             eatField: world.rabbitField,
 
             grassField: world.grass,
+            toughness: world.toughness,
             waste: world.waste,
         };
 

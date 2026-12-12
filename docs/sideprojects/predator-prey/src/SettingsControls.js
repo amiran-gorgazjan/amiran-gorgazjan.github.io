@@ -40,6 +40,7 @@ class SettingsControls extends Observable {
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.breedingCooldown'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.moveProbability'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.minEatEnergy'));
+        rabbits.appendChild(this.createSettingController('genetics.Rabbit.digestion'));
         rabbits.appendChild(this.createTitle(`Biology`, 'title="Biology settings are fixed and not changable by evolution."'));
         rabbits.appendChild(this.createSettingController('biology.Rabbit.maxAge'));
 
