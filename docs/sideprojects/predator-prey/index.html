@@ -8,27 +8,33 @@
 </head>
 <body>
     <main class="sim-shell">
-        <header class="page-header">
-            <h1>Predator–prey</h1>
-            <div class="population-counts">
-                <span><i class="swatch rabbit" aria-hidden="true"></i> <span id="rabbit-count">0</span> rabbits</span>
-                <span><i class="swatch fox" aria-hidden="true"></i> <span id="fox-count">0</span> foxes</span>
-            </div>
-        </header>
-
         <div class="workspace">
             <section class="habitat" aria-labelledby="habitat-title">
                 <div class="section-header">
                     <h2 id="habitat-title">Habitat</h2>
                     <div class="map-tools">
-                        <label for="canvas-tool">Map tool</label>
-                        <select id="canvas-tool">
-                            <option value="animal">Add rabbit</option>
-                            <option value="predator">Add fox</option>
-                            <option value="barrier">Paint barrier</option>
-                            <option value="erase">Erase barrier</option>
-                            <option value="inspect">Inspect animal</option>
-                        </select>
+                        <fieldset id="canvas-tool" class="tool-pills" aria-label="Map tool">
+                            <label>
+                                <input type="radio" name="map-tool" value="animal" checked>
+                                <span>Add rabbit</span>
+                            </label>
+                            <label>
+                                <input type="radio" name="map-tool" value="predator">
+                                <span>Add fox</span>
+                            </label>
+                            <label>
+                                <input type="radio" name="map-tool" value="barrier">
+                                <span>Paint barrier</span>
+                            </label>
+                            <label>
+                                <input type="radio" name="map-tool" value="erase">
+                                <span>Erase barrier</span>
+                            </label>
+                            <label>
+                                <input type="radio" name="map-tool" value="inspect">
+                                <span>Inspect animal</span>
+                            </label>
+                        </fieldset>
                         <button id="pause" type="button">Pause</button>
                     </div>
                 </div>
@@ -36,17 +42,7 @@
                     <canvas class="main-canvas" id="canvas" width="300" height="150" aria-label="Interactive habitat. Use the map tool to add animals, edit barriers, or inspect a cell."></canvas>
                     <canvas class="animal-canvas" id="animals" aria-hidden="true"></canvas>
                 </div>
-                <div>
-                    <div class="map-key">
-                        <span><i class="swatch grass" aria-hidden="true"></i> Grass energy</span>
-                        <span><i class="swatch barrier" aria-hidden="true"></i> Barrier</span>
-                        <span id="map-status"></span>
-                    </div>
-                    <div id="inspection" class="inspection" hidden>
-                        <h3>Animal inspection</h3>
-                        <p id="inspection-detail"></p>
-                    </div>
-                </div>
+                <p id="inspection" class="inspection" hidden></p>
             </section>
 
             <section class="history" aria-labelledby="history-title">
@@ -57,18 +53,13 @@
                             <option value="rabbits">Rabbits</option>
                             <option value="wolves">Foxes</option>
                         </select>
-                        <div class="lineage-control">
-                            <label for="lineage">Highlight lineage</label>
-                            <span id="lineage-swatch" class="swatch" hidden aria-hidden="true"></span>
-                            <select id="lineage" aria-describedby="lineage-detail" disabled>
-                                <option value="0">All lineages</option>
-                            </select>
-                        </div>
+                        <select id="lineage" aria-label="Highlight lineage" aria-describedby="lineage-detail" hidden>
+                            <option value="0">All lineages</option>
+                        </select>
                     </div>
                 </div>
                 <div class="trait-plot">
                     <canvas id="trait-history" class="chart" role="img" aria-label="Energy given to offspring over simulation time. Amber diamonds mark foxes born to rabbits."></canvas>
-                    <p id="empty-trait-history">Add a rabbit to see its inherited traits over time.</p>
                 </div>
                 <p id="lineage-detail" class="detail" hidden></p>
             </section>
@@ -76,12 +67,12 @@
 
         <section class="population-history" aria-labelledby="population-title">
             <h2 id="population-title">Population history</h2>
-            <canvas id="population-history" class="chart" role="img" aria-label="Rabbit and fox counts over simulation time"></canvas>
+            <canvas id="population-history" class="chart" role="img" aria-label="Rabbit counts in blue and fox counts in orange over simulation time"></canvas>
             <div class="replay">
                 <div class="replay-label">
                     <label for="timeline">Simulation tick</label>
                     <output id="timeline-value" for="timeline">0</output>
-                    <button id="go-live" type="button" disabled>Return to live</button>
+                    <button id="go-live" type="button" hidden>Return to live</button>
                 </div>
                 <input type="range" id="timeline" min="0" max="0" value="0" disabled>
             </div>

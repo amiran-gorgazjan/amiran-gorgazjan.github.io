@@ -5,19 +5,24 @@ class CanvasControls extends Observable {
         this.toolEl = document.querySelector(selectors.tool);
     }
 
+    get selectedTool() {
+        return this.toolEl.querySelector('input:checked').value;
+    }
+
     connect() {
         const canvas = this.canvasEl;
-        const isBrush = () => this.toolEl.value === 'barrier' || this.toolEl.value === 'erase';
+        const isBrush = tool => tool === 'barrier' || tool === 'erase';
         const updateTouchAction = () => {
-            canvas.style.touchAction = isBrush() ? 'none' : '';
+            canvas.style.touchAction = isBrush(this.selectedTool) ? 'none' : '';
         };
         this.toolEl.addEventListener('change', updateTouchAction);
         updateTouchAction();
 
         canvas.addEventListener('click', event => {
             const position = this.getPosition(event);
-            if (!this.toolEl.disabled && !isBrush() && position) {
-                this.trigger('click.canvas', position, this.toolEl.value);
+            const tool = this.selectedTool;
+            if (!this.toolEl.disabled && !isBrush(tool) && position) {
+                this.trigger('click.canvas', position, tool);
             }
         });
 
@@ -61,11 +66,12 @@ class CanvasControls extends Observable {
         };
 
         canvas.addEventListener('pointerdown', event => {
-            if (this.toolEl.disabled || !isBrush() || stroke || event.button !== 0) {
+            const tool = this.selectedTool;
+            if (this.toolEl.disabled || !isBrush(tool) || stroke || event.button !== 0) {
                 return;
             }
 
-            stroke = { pointerId: event.pointerId, blocked: this.toolEl.value === 'barrier' };
+            stroke = { pointerId: event.pointerId, blocked: tool === 'barrier' };
             canvas.setPointerCapture(event.pointerId);
             draw(event);
         });

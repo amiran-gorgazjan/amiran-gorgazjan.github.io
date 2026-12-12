@@ -21,8 +21,9 @@ const terrainColors = Uint32Array.from({ length: 256 }, (_, tone) => {
     if (tone === barrierTone) {
         return packPixel(106, 112, 122);
     }
-    const fraction = tone / 254;
-    return packPixel(19 + 55 * fraction, 27 + 67 * fraction, 24 + 34 * fraction);
+    // Give low-energy grass more contrast against fully grazed cells.
+    const brightness = (tone / 254) ** 0.22;
+    return packPixel(19 + 55 * brightness, 27 + 149 * brightness, 24 + 14 * brightness);
 });
 
 class TerrainRenderer {

@@ -134,7 +134,6 @@ const statsRenderer = {
         if (cursor >= 0) {
             drawPlayhead(layout, cursor);
         }
-        return busiest > 0;
     },
 
     renderLineages(frames, lineageId, cursor, { ctx, x, y }) {
