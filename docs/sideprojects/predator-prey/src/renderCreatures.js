@@ -28,8 +28,6 @@ class CreatureRenderer {
         this.pixels = new Uint32Array(this.image.data.buffer);
         this.cellWidth = width;
         this.stride = this.image.width;
-        this.top = this.image.height;
-        this.bottom = 0;
         this.offsets = {};
 
         for (const [shape, pattern] of Object.entries(markerPatterns)) {
@@ -64,7 +62,6 @@ class CreatureRenderer {
     drawAnimals(animals, markerFor, faint = false) {
         const { stride, cellWidth, pixels } = this;
         const center = markerPadding + Math.floor(animalPixelsPerCell / 2);
-        let top = this.top, bottom = this.bottom;
         for (let i = 0; i < animals.length; i++) {
             const animal = animals[i];
             const cell = animals.cells?.[i];
@@ -77,29 +74,19 @@ class CreatureRenderer {
             }
 
             // Padding keeps every stamp within the buffer, including at the map edges.
-            const row = y * animalPixelsPerCell + center;
-            top = Math.min(top, row - markerPadding);
-            bottom = Math.max(bottom, row + markerPadding + 1);
-            const origin = row * stride + x * animalPixelsPerCell + center;
-            const offsets = marker.offsets;
-            for (let j = 0; j < offsets.length; j++) {
-                const index = origin + offsets[j];
+            const origin = (y * animalPixelsPerCell + center) * stride + x * animalPixelsPerCell + center;
+            for (const offset of marker.offsets) {
+                const index = origin + offset;
                 if (!faint || pixels[index] === 0) {
                     pixels[index] = marker.pixel;
                 }
             }
         }
-        this.top = top;
-        this.bottom = bottom;
     }
 
     render({ rabbits, wolves }, { selectedLineageId, inspected }) {
-        // Clear last frame's stamps. Upload the union of old and new rows so
-        // moves, deaths and visibility changes cannot leave ghost pixels.
-        const { ctx, top, bottom, stride } = this;
-        this.pixels.fill(0, top * stride, bottom * stride);
-        this.top = this.image.height;
-        this.bottom = 0;
+        const { ctx } = this;
+        this.pixels.fill(0);
         if (settings.showWolves.value) {
             const marker = selectedLineageId ? this.faintFox : this.fox;
             this.drawAnimals(wolves, () => marker);
@@ -114,16 +101,7 @@ class CreatureRenderer {
             }
         }
 
-        if (inspected) {
-            // The inspection ring extends beyond the animal stamp.
-            this.top = 0;
-            this.bottom = this.image.height;
-        }
-        const start = Math.min(top, this.top);
-        const end = Math.max(bottom, this.bottom);
-        if (start < end) {
-            ctx.putImageData(this.image, -markerPadding, -markerPadding, 0, start, stride, end - start);
-        }
+        ctx.putImageData(this.image, -markerPadding, -markerPadding);
         if (inspected) {
             ctx.strokeStyle = '#fff';
             ctx.lineWidth = 1;

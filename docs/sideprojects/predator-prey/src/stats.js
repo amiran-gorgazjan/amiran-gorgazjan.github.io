@@ -21,18 +21,19 @@ function traitValue(animal, key) {
     return animal[key];
 }
 
+function countTrait(bins, value, scale) {
+    const bin = Math.round(value * scale) / scale;
+    bins.set(bin, (bins.get(bin) ?? 0) + 1);
+}
+
 function measureTraits(animals, keys) {
     const distributions = {};
     for (const key of keys) {
         const { scale } = traitDefinitions[key];
-        // Count integer bin indices. Convert back to display units once per bin.
-        const counts = new Map();
-        for (const animal of animals) {
-            const bin = Math.round(traitValue(animal, key) * scale);
-            counts.set(bin, (counts.get(bin) ?? 0) + 1);
-        }
         const bins = new Map();
-        for (const [bin, count] of counts) bins.set(bin / scale, count);
+        for (const animal of animals) {
+            countTrait(bins, traitValue(animal, key), scale);
+        }
         distributions[key] = bins;
     }
     return distributions;
@@ -57,21 +58,14 @@ const stats = {
         const rabbitLineages = new Uint32Array(world.rabbits.length);
         const wolfCells = new CellArray(world.wolves.length);
 
-        for (let index = 0; index < world.rabbits.length; index++) {
-            const rabbit = world.rabbits[index];
+        for (const [index, rabbit] of world.rabbits.entries()) {
             rabbitCells[index] = rabbit.y * world.width + rabbit.x;
             rabbitLineages[index] = rabbit.lineageId;
         }
-        for (let index = 0; index < world.wolves.length; index++) {
-            const wolf = world.wolves[index];
+        for (const [index, wolf] of world.wolves.entries()) {
             wolfCells[index] = wolf.y * world.width + wolf.x;
         }
 
-        // Toughness is bounded in [0, 1]. Count in integer bins and only
-        // hash each distinct value once, preserving first-seen chart order.
-        const { scale } = traitDefinitions.toughness;
-        const counts = new Uint32Array(scale + 1);
-        const used = [];
         const terrain = new Uint16Array(world.width * world.height);
         for (let y = 0; y < world.height; y++) {
             for (let x = 0; x < world.width; x++) {
@@ -79,14 +73,9 @@ const stats = {
                 const toughness = world.toughness[x][y];
                 terrain[y * world.width + x] = grassTone(energy, settings.maxVegetationEnergy.value, toughness);
                 if (energy > 0) {
-                    const bin = Math.round(toughness * scale);
-                    if (counts[bin]++ === 0) used.push(bin);
+                    countTrait(traits.vegetation.toughness, toughness, traitDefinitions.toughness.scale);
                 }
             }
-        }
-
-        for (const bin of used) {
-            traits.vegetation.toughness.set(bin / scale, counts[bin]);
         }
 
         this.frames.push({
@@ -104,7 +93,5 @@ const stats = {
         if (this.frames.length > this.maxSamples) {
             this.frames.shift();
         }
-        // Reuse these exact tones for the live draw on sampling ticks.
-        return terrain;
     },
 };

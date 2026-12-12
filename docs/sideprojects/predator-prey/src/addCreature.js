@@ -10,7 +10,7 @@ const fieldsMap = {
 };
 
 function addCreature(world, creature) {
-    if (world.grass[creature.x][creature.y] === grassBarrier) {
+    if (world.grass[creature.x][creature.y] === null) {
         return;
     }
 

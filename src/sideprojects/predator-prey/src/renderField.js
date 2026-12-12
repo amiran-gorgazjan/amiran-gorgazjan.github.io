@@ -11,7 +11,7 @@ function packPixel(red, green, blue, alpha = 255) {
 }
 
 function grassTone(energy, maxEnergy, toughness) {
-    if (energy === grassBarrier) {
+    if (energy === null) {
         return barrierTone;
     }
     const density = Math.round(254 * Math.min(1, energy / grassCapacity(toughness, maxEnergy)));
@@ -51,17 +51,8 @@ class TerrainRenderer {
             const maxEnergy = settings.maxVegetationEnergy.value;
             for (let x = 0; x < width; x++) {
                 const column = grass[x];
-                const traits = toughness[x];
-                // Undisturbed cells often grow in identical runs.
-                let energy = column[0], trait = traits[0];
-                let pixel = terrainColors[grassTone(energy, maxEnergy, trait)];
                 for (let y = 0; y < height; y++) {
-                    if (column[y] !== energy || traits[y] !== trait) {
-                        energy = column[y];
-                        trait = traits[y];
-                        pixel = terrainColors[grassTone(energy, maxEnergy, trait)];
-                    }
-                    pixels[y * width + x] = pixel;
+                    pixels[y * width + x] = terrainColors[grassTone(column[y], maxEnergy, toughness[x][y])];
                 }
             }
         }

@@ -15,7 +15,7 @@ function fast_mod(n, m) {
 }
 
 function isBlockedMove(grass, x, y, nextX, nextY) {
-    return grass[nextX][nextY] === grassBarrier || (grass[x][nextY] === grassBarrier && grass[nextX][y] === grassBarrier);
+    return grass[nextX][nextY] === null || (grass[x][nextY] === null && grass[nextX][y] === null);
 }
 
 function mutateTrait(value, range = settings.mutationRate) {
@@ -66,7 +66,6 @@ class Creature {
 
         this.energy = energyGiven;
         this.age = 0;
-        this.dead = false;
         this.nextBreedingAge = 0;
         this.maxAge = settings.biology[species].maxAge.value;
         this.baseMoveEnergy = 0.1;
@@ -86,8 +85,8 @@ class Creature {
         }
     }
 
-    step(fields) {
-        const { ownField } = fields;
+    superStep(fields) {
+        const { ownIndex, ownField } = fields;
         this.increasePointer();
 
         this.age += 1;
@@ -95,18 +94,22 @@ class Creature {
         this.energy -= metabolicLoss;
 
         if (this.energy <= this.minEnergy || this.age > this.maxAge) {
-            return this.die(ownField);
+            return this.kill(this, ownIndex, ownField);
         }
 
         if (this.tryGiveBirth(fields)) {
             if (this.energy <= this.minEnergy) {
-                return this.die(ownField);
+                return this.kill(this, ownIndex, ownField);
             }
 
             return;
         }
 
-        if (this instanceof Rabbit ? this.tryGraze(fields) : this.tryCatchCreatureAtCurrentPosition(fields)) {
+        if (this instanceof Rabbit && this.tryGraze(fields)) {
+            return;
+        }
+
+        if (this.tryCatchCreatureAtCurrentPosition(fields)) {
             return;
         }
 
@@ -158,7 +161,7 @@ class Creature {
         return false;
     }
 
-    tryCatchCreatureAtCurrentPosition({ ownField, eatField, grassField, toughness }) {
+    tryCatchCreatureAtCurrentPosition({ ownField, eatField, eatIndex, grassField, toughness }) {
         const prey = eatField[this.x][this.y];
         if (!(prey instanceof Rabbit) || prey.energy >= this.energy || prey.isHidden(grassField, toughness)) {
             return false;
@@ -175,7 +178,7 @@ class Creature {
         }
 
         this.energy += prey.energy;
-        prey.die(eatField);
+        this.kill(prey, eatIndex, eatField);
         return true;
     }
 
@@ -218,11 +221,10 @@ class Creature {
         const width = ownField.length;
         const height = ownField[0].length;
 
-        const isRabbit = this instanceof Rabbit;
         const offsets = config.r1Offsets.length;
         const randomNum = config.random[this.pointer];
         const start = ~~(randomNum * offsets);
-        let bestX = -1, bestY = -1;
+        let bestPosition = false;
         let bestScore = -Infinity;
 
         for (let i = 0; i < offsets; i += 1) {
@@ -236,12 +238,13 @@ class Creature {
                 continue;
             }
 
-            const hasFood = isRabbit
-                ? grassField[x][y] * this.foodMatch(toughness[x][y]) >= this.minEatEnergy
-                : eatField[x][y] !== null && !eatField[x][y].isHidden(grassField, toughness);
+            const food = eatField[x][y];
+            const hasFood = typeof food === 'number'
+                ? food * this.foodMatch(toughness[x][y]) >= this.minEatEnergy
+                : food instanceof Rabbit && !food.isHidden(grassField, toughness);
             const mark = scent?.get(x + y * width);
             let score = hasFood ? 2 : 0;
-            if (mark && isRabbit) {
+            if (mark && this instanceof Rabbit) {
                 score -= 3 * mark.count;
             } else if (!hasFood && mark?.owners?.some(id => id !== this.id)) {
                 score = 1;
@@ -252,12 +255,11 @@ class Creature {
             }
             if (score > bestScore || (score === bestScore && !hasFood)) {
                 bestScore = score;
-                bestX = x;
-                bestY = y;
+                bestPosition = { x, y };
             }
         }
 
-        return bestX < 0 ? false : { x: bestX, y: bestY };
+        return bestPosition;
     }
 
     moveTo(pos, ownField) {
@@ -269,9 +271,10 @@ class Creature {
         ownField[this.x][this.y] = this;
     }
 
-    die(field) {
-        this.dead = true;
-        field[this.x][this.y] = null;
+    kill(creature, creatureIndex, creatureField) {
+        const index = creatureIndex.indexOf(creature);
+        creatureIndex[index] = null;
+        creatureField[creature.x][creature.y] = null;
     }
 }
 
@@ -336,10 +339,39 @@ class Rabbit extends Creature {
         this.familiarity = 0;
     }
 
-    step(fields) {
+    step(world) {
         this.familiarity += 0.3 * (1 - this.familiarity);
-        super.step(fields);
+        return this.superStep({
+            ownIndex: world.rabbits,
+            ownField: world.rabbitField,
+
+            eatField: world.grass,
+
+            predatorField: world.wolfField,
+            predatorIndex: world.wolves,
+            recordPredatorBirth: world.recordPredatorBirth,
+
+            grassField: world.grass,
+            toughness: world.toughness,
+            waste: world.waste,
+        });
     }
 }
 
-class Wolf extends Creature {}
+class Wolf extends Creature {
+    step(world) {
+        const args = {
+            ownIndex: world.wolves,
+            ownField: world.wolfField,
+
+            eatIndex: world.rabbits,
+            eatField: world.rabbitField,
+
+            grassField: world.grass,
+            toughness: world.toughness,
+            waste: world.waste,
+        };
+
+        this.superStep(args);
+    }
+}

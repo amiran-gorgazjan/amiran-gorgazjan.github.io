@@ -20,5 +20,3 @@ Edit the demos in `src/sideprojects/`. The site build writes their files to `doc
 | `src/sideprojects/molecular-dynamics/` (TypeScript prototype) | `/sideprojects/molecular-dynamics/` |
 
 Eleventy copies the original Molecular Dynamics demo's `public/` folder. If you edit its JavaScript source, [rebuild its bundle](src/sideprojects/molecular-dynamics-js/README.md#rebuild-the-bundle) before running the site build.
-
-See the [predator–prey benchmarks](benchmarks/predator-prey/README.md) to compare simulation and drawing performance against a Git revision.
