@@ -12,6 +12,7 @@ const ui = {
     mapSizeCrop: document.querySelector('#map-size-crop'),
     inspection: document.querySelector('#inspection'),
     traitPopulation: document.querySelector('#trait-population'),
+    trait: document.querySelector('#trait'),
     lineage: document.querySelector('#lineage'),
     lineageDetail: document.querySelector('#lineage-detail'),
     timeline: document.querySelector('#timeline'),
@@ -42,6 +43,7 @@ const canvasControls = new CanvasControls({ canvas: '#canvas', tool: '#canvas-to
 let frame = null;
 let inspected = null;
 let selectedLineageId = 0;
+let rabbitLineageId = 0;
 let lineageOptions = '';
 let paused = false;
 let lastSpeed = settings.simSpeed.value;
@@ -101,7 +103,7 @@ function renderInspection() {
         }
         const family = animal.lineageId ? ` · Lineage ${animal.lineageId}` : '';
         const origin = animal.parentId === null ? 'Founder' : `Parent ${animal.parentId}`;
-        return `${label}${family} · ${origin}\nEnergy ${numberFormat.format(animal.energy)} · Offspring energy ${numberFormat.format(animal.energyGiven)} · Birth threshold ${numberFormat.format(animal.birthingEnergy)} · Move chance ${numberFormat.format(animal.moveProbability * 100)}%`;
+        return `${label}${family} · ${origin}\nEnergy ${numberFormat.format(animal.energy)} · Offspring energy ${numberFormat.format(animal.energyGiven)} · Birth threshold ${numberFormat.format(animal.birthingEnergy)} · Breeding cooldown ${numberFormat.format(Math.round(animal.breedingCooldown))} ticks · Move chance ${numberFormat.format(animal.moveProbability * 100)}%`;
     }).join('\n');
 }
 
@@ -122,10 +124,22 @@ function renderControls() {
     renderInspection();
 }
 
+function updateTraitOptions() {
+    const previous = ui.trait.value;
+    const keys = populationTraits[ui.traitPopulation.value];
+    ui.trait.replaceChildren();
+    for (const key of keys) {
+        const { label, unit } = traitDefinitions[key];
+        ui.trait.add(new Option(unit ? `${label} (${unit})` : label, key));
+    }
+    ui.trait.value = keys.includes(previous) ? previous : 'energyGiven';
+}
+
 function renderHistory() {
     const frames = stats.frames;
     const currentSample = frame ?? frames.at(-1);
     const population = ui.traitPopulation.value;
+    const trait = ui.trait.value;
     const showRabbitLineages = population === 'rabbits';
     const availableIds = new Set();
     for (const sample of frames) {
@@ -137,24 +151,30 @@ function renderHistory() {
     const ids = [...availableIds].sort((a, b) => a - b);
     const options = ids.join(',');
     if (lineageOptions !== options) {
-        const previous = ui.lineage.value;
         ui.lineage.replaceChildren(new Option('All lineages', '0'));
         for (const id of ids) {
             ui.lineage.add(new Option(`Lineage ${id}`, id));
         }
-        ui.lineage.value = availableIds.has(Number(previous)) ? previous : '0';
+        if (!availableIds.has(rabbitLineageId)) {
+            rabbitLineageId = 0;
+        }
         lineageOptions = options;
     }
 
-    selectedLineageId = showRabbitLineages ? Number(ui.lineage.value) : 0;
+    selectedLineageId = showRabbitLineages ? rabbitLineageId : 0;
+    if (Number(ui.lineage.value) !== selectedLineageId) {
+        ui.lineage.value = selectedLineageId;
+    }
+    ui.lineage.disabled = !showRabbitLineages || ids.length === 0;
     const selectedLineage = currentSample.lineages.find(lineage => lineage.id === selectedLineageId);
-    ui.lineage.hidden = !showRabbitLineages || ids.length === 0;
     let detail = '';
     if (selectedLineage) {
         const count = numberFormat.format(selectedLineage.count);
-        const mean = numberFormat.format(selectedLineage.mean);
+        const { label: traitLabel, unit } = traitDefinitions[trait];
+        const mean = traitNumberFormat.format(selectedLineage.means[trait]);
+        const suffix = unit === 'ticks' ? ' ticks' : unit ?? '';
         const label = selectedLineage.count === 1 ? 'rabbit' : 'rabbits';
-        detail = `${count} ${label} recorded · Mean offspring energy ${mean}`;
+        detail = `${count} ${label} recorded · Mean ${traitLabel.toLowerCase()} ${mean}${suffix}`;
     } else if (selectedLineageId) {
         detail = `No rabbits recorded in this lineage at tick ${numberFormat.format(currentSample.tick)}.`;
     }
@@ -162,7 +182,9 @@ function renderHistory() {
     ui.lineageDetail.hidden = !detail;
 
     const cursor = frame ? frames.indexOf(frame) : -1;
-    statsRenderer.renderTraits(frames, population, selectedLineageId, cursor);
+    const title = ui.trait.selectedOptions[0].text;
+    statsRenderer.traitsCanvas.setAttribute('aria-label', `${title} over simulation time. Amber diamonds mark foxes born to rabbits.`);
+    statsRenderer.renderTraits(frames, population, trait, selectedLineageId, cursor);
     statsRenderer.renderPopulation(frames, cursor);
 }
 
@@ -289,7 +311,11 @@ ui.live.addEventListener('click', () => {
     showFrame(null);
     ui.timeline.focus();
 });
-for (const select of [ui.traitPopulation, ui.lineage]) {
+ui.traitPopulation.addEventListener('change', updateTraitOptions);
+ui.lineage.addEventListener('change', () => {
+    rabbitLineageId = Number(ui.lineage.value);
+});
+for (const select of [ui.traitPopulation, ui.trait, ui.lineage]) {
     select.addEventListener('change', () => {
         renderHistory();
         renderWorld();
@@ -305,6 +331,7 @@ settingsControls.on('change', path => {
     renderWorld();
 });
 
+updateTraitOptions();
 stats.measureWorldState(world);
 renderControls();
 renderHistory();

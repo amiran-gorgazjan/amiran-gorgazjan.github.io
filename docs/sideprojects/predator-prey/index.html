@@ -53,13 +53,14 @@
                             <option value="rabbits">Rabbits</option>
                             <option value="wolves">Foxes</option>
                         </select>
-                        <select id="lineage" aria-label="Highlight lineage" aria-describedby="lineage-detail" hidden>
+                        <select id="trait" aria-label="Trait shown in history"></select>
+                        <select id="lineage" aria-label="Highlight lineage" aria-describedby="lineage-detail" disabled>
                             <option value="0">All lineages</option>
                         </select>
                     </div>
                 </div>
                 <div class="trait-plot">
-                    <canvas id="trait-history" class="chart" role="img" aria-label="Energy given to offspring over simulation time. Amber diamonds mark foxes born to rabbits."></canvas>
+                    <canvas id="trait-history" class="chart" role="img"></canvas>
                 </div>
                 <p id="lineage-detail" class="detail" hidden></p>
             </section>

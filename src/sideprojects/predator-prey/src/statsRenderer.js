@@ -1,4 +1,5 @@
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const traitNumberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
 
 function addChartMarker(path, x, y, radius, shape) {
     if (shape === 'circle') {
@@ -60,7 +61,7 @@ function chartLayout(canvas, frames, { min, max, step }) {
         ctx.moveTo(left, y(value));
         ctx.lineTo(right, y(value));
         ctx.stroke();
-        ctx.fillText(numberFormat.format(value), left - 6, y(value));
+        ctx.fillText(traitNumberFormat.format(value), left - 6, y(value));
     }
 
     // Center the ticks under their samples, but keep both endpoint labels inside the plot.
@@ -87,40 +88,43 @@ const statsRenderer = {
     traitsCanvas: document.querySelector('#trait-history'),
     populationCanvas: document.querySelector('#population-history'),
 
-    renderTraits(frames, population, lineageId, cursor) {
+    renderTraits(frames, population, trait, lineageId, cursor) {
+        const binSize = 1 / traitDefinitions[trait].scale;
         let smallest = Infinity;
         let largest = 0;
         let busiest = 0;
         for (const frame of frames) {
-            for (const [bin, count] of frame.traits[population]) {
-                smallest = Math.min(smallest, bin / 100);
-                largest = Math.max(largest, bin / 100);
+            for (const [bin, count] of frame.traits[population][trait]) {
+                smallest = Math.min(smallest, bin);
+                largest = Math.max(largest, bin);
                 busiest = Math.max(busiest, count);
             }
         }
 
-        const minValue = busiest ? Math.max(0, smallest - 0.025) : 0;
-        const maxValue = busiest ? Math.max(largest + 0.025, minValue + 0.12) : 1;
-        const step = Math.max(0.05, tickStep(maxValue - minValue, 4));
+        const upperLimit = trait === 'moveProbability' ? 100 : Infinity;
+        const span = 12 * binSize;
+        const minValue = busiest ? Math.max(0, Math.min(smallest - 2.5 * binSize, upperLimit - span)) : 0;
+        const maxValue = busiest ? Math.max(largest + 2.5 * binSize, minValue + span) : Math.max(1, span);
+        const step = tickStep(maxValue - minValue, 4);
         const layout = chartLayout(this.traitsCanvas, frames, {
             min: Math.floor(minValue / step) * step,
-            max: Math.ceil(maxValue / step) * step,
+            max: Math.min(upperLimit, Math.ceil(maxValue / step) * step),
             step,
         });
         const { ctx, x, y, bottom, left, columnWidth } = layout;
-        const binHeight = Math.max(1.5, Math.abs(y(0.01) - y(0)));
+        const binHeight = Math.max(1.5, Math.abs(y(binSize) - y(0)));
 
         ctx.fillStyle = population === 'rabbits' ? rabbitColor : predatorColor;
         for (const [i, frame] of frames.entries()) {
-            for (const [bin, count] of frame.traits[population]) {
+            for (const [bin, count] of frame.traits[population][trait]) {
                 ctx.globalAlpha = 0.15 + 0.8 * Math.sqrt(count / busiest);
-                ctx.fillRect(x(i) - columnWidth / 2, y(bin / 100) - binHeight / 2, columnWidth + 0.15, binHeight);
+                ctx.fillRect(x(i) - columnWidth / 2, y(bin) - binHeight / 2, columnWidth + 0.15, binHeight);
             }
         }
         ctx.globalAlpha = 1;
 
         if (population === 'rabbits') {
-            this.renderLineages(frames, lineageId, cursor, layout);
+            this.renderLineages(frames, trait, lineageId, cursor, layout);
         }
         const birthMarkers = new Path2D();
         for (const [i, frame] of frames.entries()) {
@@ -136,7 +140,7 @@ const statsRenderer = {
         }
     },
 
-    renderLineages(frames, lineageId, cursor, { ctx, x, y }) {
+    renderLineages(frames, trait, lineageId, cursor, { ctx, x, y }) {
         const traces = new Map();
         for (const [i, frame] of frames.entries()) {
             for (const lineage of frame.lineages) {
@@ -144,7 +148,7 @@ const statsRenderer = {
                     if (!traces.has(lineage.id)) {
                         traces.set(lineage.id, []);
                     }
-                    traces.get(lineage.id).push({ index: i, mean: lineage.mean });
+                    traces.get(lineage.id).push({ index: i, mean: lineage.means[trait] });
                 }
             }
         }

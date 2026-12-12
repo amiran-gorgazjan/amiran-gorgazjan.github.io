@@ -45,6 +45,10 @@ class Creature {
         this.energyGiven = settings.evolve.value ? randomise(energyGiven) : settings.genetics[species].energyGiven.value; 
         // How much energy should have a parent have to give birth
         this.birthingEnergy = settings.evolve.value ? randomise(birthingEnergy) : settings.genetics[species].birthingEnergy.value;
+        const cooldown = settings.genetics[species].breedingCooldown;
+        this.breedingCooldown = settings.evolve.value
+            ? Math.max(cooldown.min, randomise(parent?.breedingCooldown ?? cooldown.value))
+            : cooldown.value;
         // How likely the creature is going to move to a new position
         this.moveProbability = settings.evolve.value ? keep(randomise(moveProbability)).between(0, 1) : settings.genetics[species].moveProbability.value;
 
@@ -62,6 +66,7 @@ class Creature {
 
         this.energy = energyGiven;
         this.age = 0;
+        this.nextBreedingAge = 0;
         this.maxAge = settings.biology[species].maxAge.value;
         this.baseMoveEnergy = 0.1;
         this.bmr = 0.015;
@@ -112,6 +117,10 @@ class Creature {
     }
 
     tryGiveBirth({ ownIndex, ownField, eatField, predatorField, predatorIndex, grassField, recordPredatorBirth }) {
+        if (this.age < this.nextBreedingAge) {
+            return false;
+        }
+
         if (this.energy >= this.birthingEnergy && this.energy - this.energyGiven >= 0) {
             const pos = this.getFreePosition(ownField, eatField, grassField);
 
@@ -142,6 +151,7 @@ class Creature {
                 }
 
                 this.energy -= this.energyGiven;
+                this.nextBreedingAge = this.age + Math.round(this.breedingCooldown);
 
                 return true;
             }

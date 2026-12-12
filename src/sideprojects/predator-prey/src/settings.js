@@ -39,6 +39,11 @@ const settings = {
                 type: 'range',
                 min: 0.1, step: 0.1, max: 5, value: 2,
             },
+            breedingCooldown: {
+                label: 'Breeding cooldown (ticks)',
+                type: 'range',
+                min: 1, step: 1, max: 100, value: 10,
+            },
             minEatEnergy: {
                 label: 'Minimum energy for vegetation to be to move towards it',
                 path: 'genetics.Rabbit.minEatEnergy',
@@ -61,6 +66,11 @@ const settings = {
                 label: 'Energy needed to give birth',
                 type: 'range',
                 min: 0.1, step: 0.1, max: 5, value: 1
+            },
+            breedingCooldown: {
+                label: 'Breeding cooldown (ticks)',
+                type: 'range',
+                min: 1, step: 1, max: 100, value: 30,
             },
             moveProbability: {
                 label: 'Probability of moving',

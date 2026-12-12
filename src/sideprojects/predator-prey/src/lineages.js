@@ -68,7 +68,8 @@ class RabbitLineages {
             // Each rabbit belongs to its closest named branch. Use that same
             // membership when counting rabbits and measuring their traits.
             if (node.lineageId) {
-                branch.lineage = { id: node.lineageId, count: 0, sum: 0 };
+                const means = Object.fromEntries(populationTraits.rabbits.map(key => [key, 0]));
+                branch.lineage = { id: node.lineageId, count: 0, means };
                 lineages.push(branch.lineage);
             } else {
                 branch.lineage = branch.parent?.lineage;
@@ -78,13 +79,13 @@ class RabbitLineages {
                 rabbit.lineageId = lineage?.id ?? 0;
                 if (lineage) {
                     lineage.count += 1;
-                    lineage.sum += rabbit.energyGiven;
+                    for (const key of populationTraits.rabbits) {
+                        lineage.means[key] += (traitValue(rabbit, key) - lineage.means[key]) / lineage.count;
+                    }
                 }
             }
         }
-        return lineages
-            .filter(({ count }) => count > 0)
-            .map(({ id, count, sum }) => ({ id, count, mean: sum / count }));
+        return lineages.filter(({ count }) => count > 0);
     }
 
     isSeparated({ parent, count, sum, squares }, minimumCount) {

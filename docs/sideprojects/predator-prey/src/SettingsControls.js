@@ -37,6 +37,7 @@ class SettingsControls extends Observable {
         rabbits.appendChild(this.createTitle('Rabbits'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.energyGiven'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.birthingEnergy'));
+        rabbits.appendChild(this.createSettingController('genetics.Rabbit.breedingCooldown'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.moveProbability'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.minEatEnergy'));
         rabbits.appendChild(this.createTitle(`Biology`, 'title="Biology settings are fixed and not changable by evolution."'));
@@ -45,6 +46,7 @@ class SettingsControls extends Observable {
         foxes.appendChild(this.createTitle('Foxes'));
         foxes.appendChild(this.createSettingController('genetics.Wolf.energyGiven'));
         foxes.appendChild(this.createSettingController('genetics.Wolf.birthingEnergy'));
+        foxes.appendChild(this.createSettingController('genetics.Wolf.breedingCooldown'));
         foxes.appendChild(this.createSettingController('genetics.Wolf.moveProbability'));
         foxes.appendChild(this.createTitle(`Biology`, 'title="Biology settings are fixed and not changable by evolution."'));
         foxes.appendChild(this.createSettingController('biology.Wolf.maxAge'));
