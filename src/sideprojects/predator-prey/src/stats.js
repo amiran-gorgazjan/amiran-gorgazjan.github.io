@@ -1,102 +1,51 @@
-function each(object, fn) {
-    for (let [key, value] of Object.entries(object)) {
-        fn(key, value);
-    }
-}
-
 const stats = {
-    steps: 0,
-    averages: {
-        rabbits: {
-            energy: [],
-            energyGiven: [],
-            birthingEnergy: [],
-            moveProbability: [],
-            minEatEnergy: [],
-        },
-        wolves: {
-            energy: [],
-            energyGiven: [],
-            birthingEnergy: [],
-            moveProbability: [],
-            minEatEnergy: [],
-        },
-    },
-    population: {
-        rabbits: [],
-        wolves: [],
-    },
-    performance: {},
-    histograms: {
-        rabbits: {
-            energyGiven: [],
-        },
-        wolves: {
-            energyGiven: [],
-        },
-    },
-
-    createMeasuredFunction(func) {
-        const name = func.name;
-    
-        if (!this.performance[name]) {
-            this.performance[name] = { time: 0, count: 0 };
-        }
-    
-        return (...args) => {
-            const start = performance.now();
-            func(...args);
-            const time = performance.now() - start;
-            this.performance[name].time += time;
-            this.performance[name].count += 1;
-        }
-    },
+    sampleInterval: 10,
+    maxSamples: 180,
+    frames: [],
+    pendingBirths: [],
+    lineages: new RabbitLineages(),
 
     measureWorldState(world) {
-        ['rabbits', 'wolves'].forEach(creatureIndex => {
-            const len = world[creatureIndex].length;
+        const lineages = this.lineages.measure(world.rabbits);
+        const traits = { rabbits: new Map(), wolves: new Map() };
+        const CellArray = world.width * world.height > 2 ** 16 ? Uint32Array : Uint16Array;
+        const rabbitCells = new CellArray(world.rabbits.length);
+        const rabbitLineages = new Uint32Array(world.rabbits.length);
+        const wolfCells = new CellArray(world.wolves.length);
 
-            this.population[creatureIndex].push(len || 0);
+        for (const [index, rabbit] of world.rabbits.entries()) {
+            const bin = Math.round(rabbit.energyGiven * 100);
+            traits.rabbits.set(bin, (traits.rabbits.get(bin) ?? 0) + 1);
+            rabbitCells[index] = rabbit.y * world.width + rabbit.x;
+            rabbitLineages[index] = rabbit.lineageId;
+        }
+        for (const [index, wolf] of world.wolves.entries()) {
+            const bin = Math.round(wolf.energyGiven * 100);
+            traits.wolves.set(bin, (traits.wolves.get(bin) ?? 0) + 1);
+            wolfCells[index] = wolf.y * world.width + wolf.x;
+        }
 
-            if (!len) {
-                return;
+        const terrain = new Uint8Array(world.width * world.height);
+        for (let y = 0; y < world.height; y++) {
+            for (let x = 0; x < world.width; x++) {
+                terrain[y * world.width + x] = grassTone(world.grass[x][y], settings.maxVegetationEnergy.value);
             }
+        }
 
-
-            let energy = 0;
-            let energyGiven = 0;
-            let birthingEnergy = 0;
-            let minEatEnergy = 0;
-            let moveProbability = 0;
-
-            const energyGivenHist = {};
-
-            world[creatureIndex].forEach(creature => {
-                // Averages
-                energy += creature.energy;
-                energyGiven += creature.energyGiven;
-                birthingEnergy += creature.birthingEnergy;
-                moveProbability += creature.moveProbability;
-                minEatEnergy += creature.minEatEnergy;
-
-                // To histogram
-                const energyGivenRounded = ~~(creature.energyGiven * 100) / 100;
-                if (!energyGivenHist[energyGivenRounded]) {
-                    energyGivenHist[energyGivenRounded] = {
-                        value: energyGivenRounded,
-                        count: 0
-                    };
-                }
-                energyGivenHist[energyGivenRounded].count += 1;
-            });
-
-            this.averages[creatureIndex].energy.push(energy / len);
-            this.averages[creatureIndex].energyGiven.push(energyGiven / len);
-            this.averages[creatureIndex].birthingEnergy.push(birthingEnergy / len);
-            this.averages[creatureIndex].moveProbability.push(moveProbability / len);
-            this.averages[creatureIndex].minEatEnergy.push(minEatEnergy / len);
-
-            this.histograms[creatureIndex].energyGiven = energyGivenHist;
+        this.frames.push({
+            tick: world.tick,
+            width: world.width,
+            height: world.height,
+            terrain,
+            rabbits: { length: rabbitCells.length, cells: rabbitCells, lineages: rabbitLineages },
+            wolves: { length: wolfCells.length, cells: wolfCells },
+            traits,
+            lineages,
+            predatorBirths: this.pendingBirths,
         });
+        this.pendingBirths = [];
+        if (this.frames.length > this.maxSamples) {
+            this.frames.shift();
+        }
     },
-}
+};

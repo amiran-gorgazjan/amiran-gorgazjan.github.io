@@ -21,20 +21,20 @@ class SettingsControls extends Observable {
         const rabbits = document.querySelector('#rabbits');
         const foxes = document.querySelector('#foxes');
 
-        rendering.appendChild(this.createTitle(`📷 Rendering`));
+        rendering.appendChild(this.createTitle('Rendering'));
         rendering.appendChild(this.createSettingController('simSpeed'));
         rendering.appendChild(this.createSettingController('showRabbits'));
         rendering.appendChild(this.createSettingController('showWolves'));
 
-        vegetation.appendChild(this.createTitle(`🌿 Vegetation`));
+        vegetation.appendChild(this.createTitle('Vegetation'));
         vegetation.appendChild(this.createSettingController('grassGrowthRate'));
         vegetation.appendChild(this.createSettingController('maxVegetationEnergy'));
 
-        darwinism.appendChild(this.createTitle(`🧬 Darwinism`));
+        darwinism.appendChild(this.createTitle('Inheritance'));
         darwinism.appendChild(this.createSettingController('evolve'));
         darwinism.appendChild(this.createSettingController('mutateToPredator'));
 
-        rabbits.appendChild(this.createTitle(`🐰 Rabbits`));
+        rabbits.appendChild(this.createTitle('Rabbits'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.energyGiven'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.birthingEnergy'));
         rabbits.appendChild(this.createSettingController('genetics.Rabbit.moveProbability'));
@@ -42,7 +42,7 @@ class SettingsControls extends Observable {
         rabbits.appendChild(this.createTitle(`Biology`, 'title="Biology settings are fixed and not changable by evolution."'));
         rabbits.appendChild(this.createSettingController('biology.Rabbit.maxAge'));
 
-        foxes.appendChild(this.createTitle(`🦊 Foxes`));
+        foxes.appendChild(this.createTitle('Foxes'));
         foxes.appendChild(this.createSettingController('genetics.Wolf.energyGiven'));
         foxes.appendChild(this.createSettingController('genetics.Wolf.birthingEnergy'));
         foxes.appendChild(this.createSettingController('genetics.Wolf.moveProbability'));
@@ -85,36 +85,30 @@ class SettingsControls extends Observable {
     }
 
     handler(path, value) {
-        console.log(path, value);
         const setting = getPath(path, this.settings);
         setting.value = value;
-
-        console.log(setting);
-
-        this.updateValues();
-    }
-
-    updateValues() {
-        // ...
+        const output = document.getElementById(`${path}--value`);
+        if (output) {
+            output.textContent = value;
+        }
     }
 
     renderRange(path, range) {
         return `
             <div class="range">
-                <div class="range__description">
-                    ${range.label}
-                </div>
+                <label for="${path}">${range.label}</label>
                 <div class="range__control">
                     <input
                         class="range__slider"
                         type="range"
+                        id="${path}"
                         name="${path}"
                         min="${range.min}"
                         max="${range.max}"
                         value="${range.value}"
                         step="${range.step}"
                     />
-                    <span class="range__value" id="${path}--value"></span>
+                    <span class="range__value" id="${path}--value">${range.value}</span>
                 </div>
             </div>
         `;

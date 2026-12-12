@@ -7,22 +7,23 @@ class CanvasControls extends Observable {
 
     connect() {
         const canvas = this.canvasEl;
+        const isBrush = () => this.toolEl.value === 'barrier' || this.toolEl.value === 'erase';
         const updateTouchAction = () => {
-            canvas.style.touchAction = this.toolEl.value === 'animal' ? '' : 'none';
+            canvas.style.touchAction = isBrush() ? 'none' : '';
         };
         this.toolEl.addEventListener('change', updateTouchAction);
         updateTouchAction();
 
         canvas.addEventListener('click', event => {
             const position = this.getPosition(event);
-            if (this.toolEl.value === 'animal' && position) {
-                this.trigger('click.canvas', position);
+            if (!this.toolEl.disabled && !isBrush() && position) {
+                this.trigger('click.canvas', position, this.toolEl.value);
             }
         });
 
         let stroke;
         const draw = event => {
-            if (!stroke || event.pointerId !== stroke.pointerId) {
+            if (this.toolEl.disabled || !stroke || event.pointerId !== stroke.pointerId) {
                 return;
             }
 
@@ -32,7 +33,7 @@ class CanvasControls extends Observable {
             if (!position) {
                 return;
             }
-            if (!previousPosition) {
+            if (!previousPosition || previousPosition.x >= canvas.width || previousPosition.y >= canvas.height) {
                 this.trigger('edit.canvas', [position], stroke.blocked);
                 return;
             }
@@ -60,7 +61,7 @@ class CanvasControls extends Observable {
         };
 
         canvas.addEventListener('pointerdown', event => {
-            if (this.toolEl.value === 'animal' || stroke || event.button !== 0) {
+            if (this.toolEl.disabled || !isBrush() || stroke || event.button !== 0) {
                 return;
             }
 

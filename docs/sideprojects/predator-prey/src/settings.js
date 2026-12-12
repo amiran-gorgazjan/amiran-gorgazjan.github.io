@@ -5,8 +5,6 @@ const settings = {
         min: 0, step: 1, max: 60, value: 60,
     },
 
-    clickCreature: 'Rabbit',
-
     showRabbits: {
         label: 'Render rabbits',
         type: 'boolean',
@@ -27,11 +25,6 @@ const settings = {
         label: 'Max vegetation energy',
         type: 'range',
         min: 0.1, step: 0.1, max: 5, value: 5,
-    },
-
-    graphScale: {
-        x: 2,
-        y: 0.1,
     },
 
     genetics: {
@@ -108,5 +101,5 @@ const settings = {
         value: true,
     },
 
-    mutateToPredatorProbability: 0.00001,
+    mutateToPredatorProbability: 0.001,
 };

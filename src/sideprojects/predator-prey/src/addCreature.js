@@ -15,12 +15,11 @@ function addCreature(world, creature) {
     }
 
     const name = creature.constructor.name;
-    console.log(name);
-
     const field = world[fieldsMap[name].field];
     const index = world[fieldsMap[name].index];
-
-    console.log('Adding creature', creature);
+    if (field[creature.x][creature.y] !== null) {
+        return;
+    }
     field[creature.x][creature.y] = creature;
     index.push(creature);
 }

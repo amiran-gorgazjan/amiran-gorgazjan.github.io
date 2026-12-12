@@ -30,8 +30,10 @@ function keep(value) {
     };
 }
 
+let nextCreatureId = 1;
+
 class Creature {
-    constructor(pos, { energyGiven, birthingEnergy, minEatEnergy, moveProbability }) {
+    constructor(pos, { energyGiven, birthingEnergy, minEatEnergy, moveProbability }, parent) {
         const species = this.constructor.name;
 
         // GENETICS
@@ -47,17 +49,8 @@ class Creature {
             this.minEatEnergy = settings.evolve.value ? randomise(minEatEnergy) : settings.genetics[species].minEatEnergy.value;
         }
 
-        // COLOR
-        const colorMod = keep(255 * (this.energyGiven / 1.1)).between(0, 255);
-        if (this instanceof Rabbit) {
-            this.color = {
-                r: colorMod,
-                g: colorMod,
-                b: 255,
-            };
-        } else {
-            this.color = { r: 255, g: 105, b: 0 };
-        }
+        this.id = nextCreatureId++;
+        this.parentId = parent?.id ?? null;
 
         // PHYSICS (cannot be changed by evolution)
         this.x = pos.x;
@@ -83,7 +76,8 @@ class Creature {
         }
     }
 
-    superStep({ ownIndex, ownField, eatField, eatIndex, predatorField, predatorIndex, grassField }) {
+    superStep(fields) {
+        const { ownIndex, ownField, eatField, eatIndex, grassField } = fields;
         this.increasePointer();
 
         this.age += 1;
@@ -93,7 +87,7 @@ class Creature {
             return this.kill(this, ownIndex, ownField);
         }
 
-        if (this.tryGiveBirth(ownIndex, ownField, eatField, predatorField, predatorIndex, grassField)) {
+        if (this.tryGiveBirth(fields)) {
             if (this.energy <= this.minEnergy) {
                 return this.kill(this, ownIndex, ownField);
             }
@@ -118,27 +112,31 @@ class Creature {
         }
     }
 
-    tryGiveBirth(ownIndex, ownField, eatField, predatorField, predatorIndex, grassField) {
+    tryGiveBirth({ ownIndex, ownField, eatField, predatorField, predatorIndex, grassField, recordPredatorBirth }) {
         if (this.energy >= this.birthingEnergy && this.energy - this.energyGiven >= 0) {
             const pos = this.getFreePosition(ownField, eatField, grassField);
 
             if (pos) {
-                if (this.canBirthPredator && Math.random() > 0.999) {
+                if (
+                    this.canBirthPredator && settings.mutateToPredator.value &&
+                    !predatorField[pos.x][pos.y] && Math.random() > 1 - settings.mutateToPredatorProbability
+                ) {
                     const offspring = new Wolf(pos, {
                         energyGiven: this.energyGiven,
                         birthingEnergy: this.birthingEnergy,
                         moveProbability: this.moveProbability,
-                    });
+                    }, this);
 
                     predatorIndex.push(offspring);
                     predatorField[pos.x][pos.y] = offspring;
+                    recordPredatorBirth();
                 } else {
                     const offspring = new this.constructor(pos, {
                         energyGiven: this.energyGiven,
                         birthingEnergy: this.birthingEnergy,
                         moveProbability: this.moveProbability,
                         minEatEnergy: this.minEatEnergy,
-                    });
+                    }, this);
 
                     ownIndex.push(offspring);
                     ownField[pos.x][pos.y] = offspring;
@@ -301,8 +299,10 @@ class Creature {
 }
 
 class Rabbit extends Creature {
-    constructor(pos, genetics) {
-        super(pos, genetics);
+    constructor(pos, genetics, parent) {
+        super(pos, genetics, parent);
+        this.ancestry = { parent: parent?.ancestry ?? null, lineageId: 0, streak: 0 };
+        this.lineageId = parent?.lineageId ?? 0;
         this.canBirthPredator = true;
     }
 
@@ -315,6 +315,7 @@ class Rabbit extends Creature {
 
             predatorField: world.wolfField,
             predatorIndex: world.wolves,
+            recordPredatorBirth: world.recordPredatorBirth,
 
             grassField: world.grass,
         });
@@ -322,11 +323,6 @@ class Rabbit extends Creature {
 }
 
 class Wolf extends Creature {
-    constructor(pos, genetics) {
-        delete genetics.minEatEnergy;
-        super(pos, genetics);
-    }
-
     step(world) {
         const args = {
             ownIndex: world.wolves,

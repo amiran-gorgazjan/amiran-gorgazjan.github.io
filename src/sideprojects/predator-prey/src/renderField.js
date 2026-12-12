@@ -1,29 +1,53 @@
-function renderField(field, ctx) {
-    const width = field.length;
-    const height = field[0].length;
+const barrierTone = 255;
+const colorBytes = new Uint8ClampedArray(4);
+const packedColor = new Uint32Array(colorBytes.buffer);
 
-    const imageData = ctx.createImageData(width, height);
+function packPixel(red, green, blue, alpha = 255) {
+    colorBytes[0] = red;
+    colorBytes[1] = green;
+    colorBytes[2] = blue;
+    colorBytes[3] = alpha;
+    return packedColor[0];
+}
 
-    for (let x = 0; x < width; x = x + 1) {
-        for (let y = 0; y < height; y = y + 1) {
-            const index = y * (width * 4) + x * 4;
-            const value = field[x][y];
+function grassTone(energy, maxEnergy) {
+    if (energy === null) {
+        return barrierTone;
+    }
+    return Math.round(254 * Math.min(1, energy / maxEnergy));
+}
 
-            if (value === null) {
-                imageData.data[index] = 142;
-                imageData.data[index + 1] = 152;
-                imageData.data[index + 2] = 161;
-                imageData.data[index + 3] = 255;
-                continue;
-            }
+const terrainColors = Uint32Array.from({ length: 256 }, (_, tone) => {
+    if (tone === barrierTone) {
+        return packPixel(106, 112, 122);
+    }
+    const fraction = tone / 254;
+    return packPixel(19 + 55 * fraction, 27 + 67 * fraction, 24 + 34 * fraction);
+});
 
-            imageData.data[index] = 70 + (value * 50);
-            imageData.data[index + 1] = 255;
-            imageData.data[index + 2] = 0;
-            imageData.data[index + 3] = value * 255;
-
-        }
+class TerrainRenderer {
+    constructor(ctx, width, height) {
+        this.ctx = ctx;
+        this.image = ctx.createImageData(width, height);
+        this.pixels = new Uint32Array(this.image.data.buffer);
     }
 
-    ctx.putImageData(imageData, 0, 0);
+    render(grass, terrain) {
+        const { width, height } = this.image;
+        const { pixels } = this;
+        if (terrain) {
+            for (let i = 0; i < terrain.length; i++) {
+                pixels[i] = terrainColors[terrain[i]];
+            }
+        } else {
+            const maxEnergy = settings.maxVegetationEnergy.value;
+            for (let x = 0; x < width; x++) {
+                const column = grass[x];
+                for (let y = 0; y < height; y++) {
+                    pixels[y * width + x] = terrainColors[grassTone(column[y], maxEnergy)];
+                }
+            }
+        }
+        this.ctx.putImageData(this.image, 0, 0);
+    }
 }

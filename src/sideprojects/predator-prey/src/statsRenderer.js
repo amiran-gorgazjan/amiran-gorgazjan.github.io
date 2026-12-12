@@ -1,117 +1,209 @@
-const statsRenderer = {
-    canvases: {},
+const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 
-    initCanvases() {
-        this.canvases.rabbitsHistogram = this.getStatsCanvas('rabbits-histogram');
-        this.canvases.wolvesHistogram = this.getStatsCanvas('wolves-histogram');
-        this.canvases.rabbitsPopulation = this.getStatsCanvas('rabbits-population');
-        this.canvases.wolvesPopulation = this.getStatsCanvas('wolves-population');
-
-        this.debugEl = document.getElementById('debug');
-    },
-
-    getStatsCanvas(id) {
-        const canvas = document.getElementById(id);
-        const ctx = canvas.getContext('2d');
-    
-        return {
-            canvasWidth: parseInt(canvas.getAttribute('width'), 10),
-            canvasHeight: parseInt(canvas.getAttribute('height'), 10),
-            ctx: ctx,
-        };
-    },
-
-    render() {
-        this.renderDebugger();
-
-        this.renderHistogram('rabbits', 'rgba(0, 100, 200, 0.6)', this.canvases.rabbitsHistogram);
-        this.renderHistogram('wolves', 'rgba(255, 105, 0, 0.6)', this.canvases.wolvesHistogram);
-
-        this.renderPopulation('rabbits', 'rgba(0, 100, 200, 0.3)', this.canvases.rabbitsPopulation);
-        this.renderPopulation('wolves', 'rgba(255, 105, 0, 0.3)', this.canvases.wolvesPopulation);
-    },
-
-    renderDebugger() {
-        const el = this.debugEl;
-
-        el.textContent = '';
-
-        el.appendChild(createNode(`<p>Total steps: ${stats.steps}</p>`));
-
-        each(stats.performance, (key, value) => {
-            const avg = Math.round(value.time / value.count);
-
-            el.appendChild(createNode(`<p>${key}: ${avg} (ms)</p>`));
-        });
-
-        el.appendChild(createNode(`<p>- - -</p>`));
-
-        each(stats.averages, (index, metrics) => {
-            const population = stats.population[index];
-
-            el.appendChild(createNode(`<p><strong>${index}</strong></p>`));
-
-            if (population.length) {
-                el.appendChild(createNode(`<p>Count: ${population[population.length - 1]}</p>`));
-            }
-
-            each(metrics, (metric, averages) => {
-                if (!averages.length) {
-                    return;
-                }
-
-                const lastValue = Math.round(averages[averages.length - 1] * 100) / 100;
-                el.appendChild(createNode(`<p>${metric}: ${lastValue}</p>`));
-            });
-        });
-    },
-
-    renderHistogram(key, fillStyle, { ctx, canvasWidth, canvasHeight }) {
-        const scale = settings.graphScale;
-
-        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-
-        const histograms = stats.histograms[key];
-        const entries = Object.entries(histograms);
-
-        for (const [metric, histogram] of entries) {
-            const categories = Object.entries(histogram);
-
-            ctx.fillStyle = fillStyle;
-
-            for (const [categoryKey, category] of categories) {
-                const x = (category.value * 100) * scale.x;
-                const height = category.count * scale.y * 10;
-                const y = canvasHeight - height;
-                const width = 1 * scale.x;
-
-                ctx.fillRect(x, y, width, height);
-            }
+function addChartMarker(path, x, y, radius, shape) {
+    if (shape === 'circle') {
+        path.moveTo(x + radius, y);
+        path.arc(x, y, radius, 0, Math.PI * 2);
+    } else if (shape === 'square') {
+        path.rect(x - radius, y - radius, radius * 2, radius * 2);
+    } else {
+        path.moveTo(x, y - radius);
+        if (shape === 'diamond') {
+            path.lineTo(x + radius, y);
+            path.lineTo(x, y + radius);
+            path.lineTo(x - radius, y);
+        } else {
+            path.lineTo(x + radius, y + radius);
+            path.lineTo(x - radius, y + radius);
         }
-    },
-
-    renderPopulation(key, strokeStyle, { ctx, canvasWidth, canvasHeight }) {
-        const values = stats.population[key];
-        const len = values.length;
-        const scale = settings.graphScale;
-
-        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-        ctx.beginPath();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = strokeStyle;
-
-        let x = canvasWidth;
-        let y = canvasHeight - (values[len - 1] * scale.y / 2);
-
-        ctx.moveTo(x, y);
-
-        for (let i = len - 2; i > 0 || x > 0; i--) {
-            x -= scale.x;
-            y = canvasHeight - (values[i] * scale.y / 2);
-
-            ctx.lineTo(x, y);
-        }
-
-        ctx.stroke();
     }
 }
+
+function tickStep(span, count) {
+    const target = span / count;
+    const power = 10 ** Math.floor(Math.log10(target));
+    return ([1, 2, 5, 10].find(step => step * power >= target)) * power;
+}
+
+function chartLayout(canvas, frames, { min, max, step }) {
+    const { width, height } = canvas.getBoundingClientRect();
+    const scale = window.devicePixelRatio || 1;
+    const physicalWidth = Math.round(width * scale);
+    const physicalHeight = Math.round(height * scale);
+    if (canvas.width !== physicalWidth || canvas.height !== physicalHeight) {
+        canvas.width = physicalWidth;
+        canvas.height = physicalHeight;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const left = 46;
+    const right = width - 18;
+    const top = 13;
+    const bottom = height - 33;
+    const columnWidth = (right - left) / frames.length;
+    const x = index => left + (index + 0.5) * columnWidth;
+    const y = value => bottom - (bottom - top) * (value - min) / (max - min);
+    ctx.fillStyle = '#a7b5ab';
+    ctx.strokeStyle = '#36413c';
+    ctx.lineWidth = 1;
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+
+    const gridLines = Math.round((max - min) / step);
+    for (let i = 0; i <= gridLines; i++) {
+        const value = min + i * step;
+        ctx.beginPath();
+        ctx.moveTo(left, y(value));
+        ctx.lineTo(right, y(value));
+        ctx.stroke();
+        ctx.fillText(numberFormat.format(value), left - 6, y(value));
+    }
+
+    // Center the ticks under their samples, but keep both endpoint labels inside the plot.
+    const last = frames.length - 1;
+    const labels = last < 5 ? [0, last] : [0, Math.round(last / 2), last];
+    for (const index of new Set(labels)) {
+        ctx.textAlign = index === 0 && last ? 'left' : index === last && last ? 'right' : 'center';
+        ctx.fillText(numberFormat.format(frames[index].tick), x(index), bottom + 21);
+    }
+
+    return { ctx, x, y, top, bottom, left, columnWidth };
+}
+
+function drawPlayhead({ ctx, x, top, bottom }, index) {
+    ctx.strokeStyle = '#c9d5cd';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x(index), top);
+    ctx.lineTo(x(index), bottom + 6);
+    ctx.stroke();
+}
+
+const statsRenderer = {
+    traitsCanvas: document.querySelector('#trait-history'),
+    populationCanvas: document.querySelector('#population-history'),
+
+    renderTraits(frames, population, lineageId, cursor) {
+        let smallest = Infinity;
+        let largest = 0;
+        let busiest = 0;
+        for (const frame of frames) {
+            for (const [bin, count] of frame.traits[population]) {
+                smallest = Math.min(smallest, bin / 100);
+                largest = Math.max(largest, bin / 100);
+                busiest = Math.max(busiest, count);
+            }
+        }
+
+        const minValue = busiest ? Math.max(0, smallest - 0.025) : 0;
+        const maxValue = busiest ? Math.max(largest + 0.025, minValue + 0.12) : 1;
+        const step = Math.max(0.05, tickStep(maxValue - minValue, 4));
+        const layout = chartLayout(this.traitsCanvas, frames, {
+            min: Math.floor(minValue / step) * step,
+            max: Math.ceil(maxValue / step) * step,
+            step,
+        });
+        const { ctx, x, y, bottom, left, columnWidth } = layout;
+        const binHeight = Math.max(1.5, Math.abs(y(0.01) - y(0)));
+
+        ctx.fillStyle = population === 'rabbits' ? rabbitColor : predatorColor;
+        for (const [i, frame] of frames.entries()) {
+            for (const [bin, count] of frame.traits[population]) {
+                ctx.globalAlpha = 0.15 + 0.8 * Math.sqrt(count / busiest);
+                ctx.fillRect(x(i) - columnWidth / 2, y(bin / 100) - binHeight / 2, columnWidth + 0.15, binHeight);
+            }
+        }
+        ctx.globalAlpha = 1;
+
+        if (population === 'rabbits') {
+            this.renderLineages(frames, lineageId, cursor, layout);
+        }
+        const birthMarkers = new Path2D();
+        for (const [i, frame] of frames.entries()) {
+            for (const tick of frame.predatorBirths) {
+                const px = x(i) - columnWidth * (frame.tick - tick) / stats.sampleInterval;
+                addChartMarker(birthMarkers, Math.max(left, px), bottom + 7, 3, 'diamond');
+            }
+        }
+        ctx.fillStyle = predatorColor;
+        ctx.fill(birthMarkers);
+        if (cursor >= 0) {
+            drawPlayhead(layout, cursor);
+        }
+        return busiest > 0;
+    },
+
+    renderLineages(frames, lineageId, cursor, { ctx, x, y }) {
+        const traces = new Map();
+        for (const [i, frame] of frames.entries()) {
+            for (const lineage of frame.lineages) {
+                if (!lineageId || lineage.id === lineageId) {
+                    if (!traces.has(lineage.id)) {
+                        traces.set(lineage.id, []);
+                    }
+                    traces.get(lineage.id).push({ index: i, mean: lineage.mean });
+                }
+            }
+        }
+
+        for (const [id, points] of traces) {
+            const { color, shape } = lineageStyle(id);
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = lineageId ? 2 : 1.25;
+            ctx.beginPath();
+            let lastIndex = -2;
+            let marker = points.at(-1);
+            for (const point of points) {
+                const px = x(point.index);
+                const py = y(point.mean);
+                if (point.index === lastIndex + 1) {
+                    ctx.lineTo(px, py);
+                } else {
+                    ctx.moveTo(px, py);
+                }
+                if (point.index === cursor) {
+                    marker = point;
+                }
+                lastIndex = point.index;
+            }
+            ctx.stroke();
+
+            const symbol = new Path2D();
+            addChartMarker(symbol, x(marker.index), y(marker.mean), 3, shape);
+            ctx.fill(symbol);
+        }
+    },
+
+    renderPopulation(frames, cursor) {
+        let maxPopulation = 1;
+        for (const frame of frames) {
+            maxPopulation = Math.max(maxPopulation, frame.rabbits.length, frame.wolves.length);
+        }
+
+        const step = Math.max(1, tickStep(maxPopulation, 3));
+        const layout = chartLayout(this.populationCanvas, frames, {
+            min: 0,
+            max: Math.ceil(maxPopulation / step) * step,
+            step,
+        });
+        const { ctx, x, y } = layout;
+        for (const [population, color] of [['rabbits', rabbitColor], ['wolves', predatorColor]]) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x(0), y(frames[0][population].length));
+            for (let i = 1; i < frames.length; i++) {
+                ctx.lineTo(x(i), y(frames[i][population].length));
+            }
+            ctx.stroke();
+        }
+        if (cursor >= 0) {
+            drawPlayhead(layout, cursor);
+        }
+    },
+};
