@@ -214,7 +214,14 @@ class Creature {
         return true;
     }
 
-    getFreePosition({ ownField, eatField, grassField, toughness }, avoidField, scent) {
+    getFreePosition(fields, avoidField, scent) {
+        if (!avoidField && !scent) {
+            return this.findUnscentedPosition(fields);
+        }
+
+        // Fleeing rabbits avoid foxes. Scent-aware moves score every candidate
+        // until they find food without a penalty.
+        const { ownField, eatField, grassField, toughness } = fields;
         const width = ownField.length;
         const height = ownField[0].length;
 
@@ -239,12 +246,14 @@ class Creature {
             const hasFood = isRabbit
                 ? grassField[x][y] * this.foodMatch(toughness[x][y]) >= this.minEatEnergy
                 : eatField[x][y] !== null && !eatField[x][y].isHidden(grassField, toughness);
-            const mark = scent?.get(x + y * width);
             let score = hasFood ? 2 : 0;
-            if (mark && isRabbit) {
-                score -= 3 * mark.count;
-            } else if (!hasFood && mark?.owners?.some(id => id !== this.id)) {
-                score = 1;
+            if (scent) {
+                const cell = x + y * width;
+                if (isRabbit) {
+                    score -= 3 * scent.counts[cell];
+                } else if (!hasFood && scent.owners[cell] && scent.owners[cell] !== this.id) {
+                    score = 1;
+                }
             }
 
             if (score === 2) {
@@ -288,6 +297,23 @@ class Rabbit extends Creature {
         this.lineageId = parent?.lineageId ?? 0;
         this.canBirthPredator = true;
         this.familiarity = 0;
+    }
+
+    findUnscentedPosition(fields) {
+        const { ownField, grassField, toughness } = fields;
+        const offsets = config.r1Offsets;
+        const start = Math.floor(config.random[this.pointer] * offsets.length);
+        let lastX = -1, lastY;
+        for (let i = 0; i < offsets.length; i++) {
+            const offset = offsets[fast_mod(start + i, offsets.length)];
+            const x = fast_mod(this.x + offset[0], ownField.length);
+            const y = fast_mod(this.y + offset[1], ownField[0].length);
+            if (ownField[x][y] || isBlockedMove(grassField, this.x, this.y, x, y)) continue;
+            if (grassField[x][y] * this.foodMatch(toughness[x][y]) >= this.minEatEnergy) return { x, y };
+            lastX = x;
+            lastY = y;
+        }
+        return lastX < 0 ? false : { x: lastX, y: lastY };
     }
 
     foodMatch(toughness) {
@@ -342,4 +368,27 @@ class Rabbit extends Creature {
     }
 }
 
-class Wolf extends Creature {}
+class Wolf extends Creature {
+    findUnscentedPosition(fields) {
+        const { ownField, eatField, grassField, toughness } = fields;
+        const offsets = config.r1Offsets;
+        const start = Math.floor(config.random[this.pointer] * offsets.length);
+        // Inspect only prey in forward order. Hidden checks consume randomness.
+        for (let i = 0; i < offsets.length; i++) {
+            const offset = offsets[fast_mod(start + i, offsets.length)];
+            const x = fast_mod(this.x + offset[0], ownField.length);
+            const y = fast_mod(this.y + offset[1], ownField[0].length);
+            const prey = eatField[x][y];
+            if (prey && !ownField[x][y] && !isBlockedMove(grassField, this.x, this.y, x, y)
+                && !prey.isHidden(grassField, toughness)) return { x, y };
+        }
+        // A tie without food picks the last free position.
+        for (let i = offsets.length - 1; i >= 0; i--) {
+            const offset = offsets[fast_mod(start + i, offsets.length)];
+            const x = fast_mod(this.x + offset[0], ownField.length);
+            const y = fast_mod(this.y + offset[1], ownField[0].length);
+            if (!ownField[x][y] && !isBlockedMove(grassField, this.x, this.y, x, y)) return { x, y };
+        }
+        return false;
+    }
+}

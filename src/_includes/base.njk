@@ -17,6 +17,7 @@ title:
     <meta name="keywords" content="Tech Lead, TypeScript, Python, Node.js, React, Vue, Web Applications, Architecture, Coding Practices, Development Strategies, Software Engineering">
     <meta name="author" content="Amiran Gorgazjan">
 
+    <link rel="icon" href="/images/favicon.svg">
     <link rel="stylesheet" href="/styles/global.css">
     <link rel="stylesheet" href="/styles/sidebar.css">
     <link rel="stylesheet" href="/styles/md-content.css">
@@ -24,23 +25,47 @@ title:
     <link rel="stylesheet" href="/styles/prism-material-dark.css">
 </head>
 
-<body>
-    <div class="site-container">
-        <div class="site-container__sidebar">
-            {% include "sidebar.njk" %}
-        </div>
-
-        <div class="site-container__content-scroll">
-            <div class="site-container__content">
-                <div class="md-content">
-                    {{ content | safe }}
-                </div>
+{% from "sidebarLink.njk" import icon, tool, fileLink with context %}
+{% set current = workspace.byUrl[page.url] %}
+<body class="initial">
+    {%- include "titlebar.njk" %}
+    <div class="workbench">
+        {%- include "sidebar.njk" %}
+        <div class="editor">
+            <div class="editor-bar">
+                <nav class="tabs" aria-label="Open editors">
+                    {%- for file in workspace.files %}
+                    {%- if file.folder != 'posts' or file.url == page.url %}
+                    <div class="tab">{{ fileLink(file) }}{{ tool('close', 'close', 'Close ' + file.name) }}</div>
+                    {%- endif %}
+                    {%- endfor %}
+                </nav>
+                {{ tool('window', 'split', 'Open this page in a new tab') }}
+                {{ tool('settings', 'more', 'Editor settings') }}
             </div>
-        </div>
-
-        <div class="site-container__terminal">
-            {% include "terminal.njk" %}
+            <div class="breadcrumbs">
+                {%- if current.folder %}<button data-action="search">{{ current.folder }}</button>{{ icon('right') }}{% endif %}
+                <button data-action="search">{{ icon(current.icon) }}{{ current.name }}</button>
+                {{ icon('right') }}<button data-action="outline"><span>#</span><span>{{ current.label }}</span></button>
+            </div>
+            <main tabindex="0" id="editor">
+                <div class="gutter" aria-hidden="true"></div>
+                <article class="md-content">{{ content | safe }}</article>
+            </main>
+            {%- include "terminal.njk" %}
         </div>
     </div>
+    <footer>
+        <button data-action="terminal" title="Toggle terminal" aria-label="Toggle terminal">{{ icon('remote') }}</button>
+        <a href="{{ workspace.repository }}" title="View repository">{{ icon('branch') }}main</a>
+        <span>{{ icon('error') }}0 {{ icon('warning') }}0</span>
+        <span id="position">Ln 1, Col 1</span>
+        <span class="optional">Spaces: 2</span><span class="optional">UTF-8</span><span class="optional">LF</span>
+        <button data-action="reader" title="Toggle reading mode">{{ icon('code') }}Markdown</button>
+        <a href="{{ workspace.github }}" title="GitHub" aria-label="GitHub">{{ icon('github') }}</a>
+        {{ tool('posts', 'bell', 'Recent posts') }}
+    </footer>
+    {%- include "dialogs.njk" %}
+    <script src="/workspace.js"></script>
 </body>
 </html>

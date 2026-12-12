@@ -1,11 +1,11 @@
 import fs, { getAutocompleteSuggestion } from '/modules/executables/fs';
 import email from '/modules/executables/email';
-import { $cwd, $input, $inputAllowed, $currentMachine } from '/modules/state';
+import { $cwd, $inputAllowed, $currentMachine } from '/modules/state';
 import { effect } from '/modules/signals';
 import koobas from '/modules/executables/koobas-cmd';
 
 const outputEl = document.getElementById('output')!;
-const promptEl = document.getElementById('prompt')!;
+const promptEl = document.querySelector<HTMLInputElement>('#prompt')!;
 const terminalEl = document.getElementById('terminal')!;
 const cmdEl = document.getElementById('cmd')!;
 const pathEl = document.getElementById('path')!;
@@ -29,7 +29,7 @@ const safeText = (text: string) => {
 
 const print = (text: string) => {
     outputEl.innerHTML += safeText(text) + '\n';
-    outputEl.scrollTop = outputEl.scrollHeight;
+    terminalEl.scrollTop = terminalEl.scrollHeight;
 };
 
 const dangerouslyPrintHTML = (html: string, { replace = false } = {}) => {
@@ -40,7 +40,7 @@ const dangerouslyPrintHTML = (html: string, { replace = false } = {}) => {
     }
 
     setTimeout(() => {
-        outputEl.scrollTop = outputEl.scrollHeight;
+        terminalEl.scrollTop = terminalEl.scrollHeight;
     }, 100);
 };
 
@@ -75,7 +75,16 @@ const shake = () => {
     }, 100);
 };
 
-const clear = () => outputEl.textContent = '';
+const clear = () => {
+    outputEl.textContent = '';
+    lastLines.length = 0;
+};
+
+document.querySelectorAll('[data-action="clear"]').forEach(button => {
+    button.addEventListener('click', () => {
+        if ($inputAllowed.value) clear();
+    });
+});
 
 const commands = {
     help: {
@@ -128,6 +137,7 @@ const exec = async (inputString: string) => {
     if (isCommandName(name)) {
         const style = cmdEl.style.display;
         cmdEl.style.display = 'none';
+        terminalEl.focus();
         $inputAllowed.value = false;
 
         try {
@@ -150,58 +160,39 @@ const exec = async (inputString: string) => {
     }
 };
 
-terminalEl.addEventListener('keydown', async (e) => {
-    if (!$inputAllowed.value) {
-        return;
-    }
+terminalEl.addEventListener('click', () => {
+    if (window.getSelection()?.toString()) return;
+    if ($inputAllowed.value) promptEl.focus();
+    else terminalEl.focus();
+});
 
-    const inputValue = $input.value;
+promptEl.addEventListener('keydown', async (e) => {
+    if (!$inputAllowed.value || e.isComposing) return;
 
-    if (e.keyCode === 13) {
-        // Enter
-        if (inputValue.trim() === '') {
-            return;
-        }
-
-        
+    const inputValue = promptEl.value;
+    if (e.key === 'Enter' && inputValue.trim()) {
         print(`${pathEl.textContent} ${inputValue}`);
         cliHistory.push(inputValue);
+        historyIndex = 0;
+        promptEl.value = '';
         await exec(inputValue);
-        $input.value = '';
-    } else if (e.keyCode === 8) {
-        // Backspace
-        $input.value = inputValue.slice(0, -1);
-    } else if (e.key.length === 1) {
-        // A letter
-        $input.value += e.key;
-    } else if (e.keyCode === 32) {
-        // Space
-        $input.value += ' ';
-    } else if (e.keyCode === 38) {
-        // Up arrow
-        historyIndex = Math.min(cliHistory.length, historyIndex + 1);
-        $input.value = cliHistory[cliHistory.length - historyIndex] || '';
-    } else if (e.keyCode === 40) {
-        // Down arrow
-        historyIndex = Math.max(0, historyIndex - 1);
-        $input.value = cliHistory[cliHistory.length - historyIndex] || '';
-    } else if (e.keyCode === 9) {
-        const inputPart = inputValue.split(' ').pop();
-        // Tab
+        if (document.activeElement === terminalEl) promptEl.focus();
+        terminalEl.scrollTop = terminalEl.scrollHeight;
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
-        const suggestion = getAutocompleteSuggestion(inputPart);
+        const next = historyIndex + (e.key === 'ArrowUp' ? 1 : -1);
+        historyIndex = Math.max(0, Math.min(cliHistory.length, next));
+        promptEl.value = cliHistory[cliHistory.length - historyIndex] || '';
+    } else if (e.key === 'Tab' && !e.shiftKey && inputValue) {
+        const suggestion = getAutocompleteSuggestion(inputValue.split(' ').pop());
         if (suggestion) {
-            $input.value += suggestion;
+            e.preventDefault();
+            promptEl.value += suggestion;
         }
     }
 });
 
-// Change $path
 effect(() => {
-    pathEl.textContent = `amiran@${$currentMachine.value}:${$cwd.value} $`;
-})
-
-// Update input
-effect(() => {
-    promptEl.textContent = $input.value;
+    document.getElementById('host')!.textContent = `amiran@${$currentMachine.value}`;
+    document.getElementById('cwd')!.textContent = $cwd.value;
 });

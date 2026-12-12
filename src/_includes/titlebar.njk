@@ -1,0 +1,55 @@
+<header class="titlebar">
+    <a class="logo" href="/" title="Home" aria-label="Home">{{ icon('vscode') }}</a>
+    {{ tool('explorer', 'files', 'Toggle explorer') }}
+    <nav class="menus" aria-label="Main menu">
+        <details>
+            <summary>File</summary>
+            <div class="menu">
+                <button data-action="search">Open File… <kbd>Ctrl+P</kbd></button>
+                <button data-action="close">Close Editor</button>
+                <button data-action="settings">Preferences</button>
+            </div>
+        </details>
+        <details>
+            <summary>View</summary>
+            <div class="menu">
+                <button data-action="explorer">Explorer <kbd>Ctrl+B</kbd></button>
+                <button data-action="terminal">Terminal <kbd>Ctrl+`</kbd></button>
+                <button data-action="reader">Toggle Reading Mode</button>
+            </div>
+        </details>
+        <details>
+            <summary>Go</summary>
+            <div class="menu">
+                {%- for file in workspace.files %}{% if file.folder != 'posts' %}
+                <a href="{{ file.url }}">{{ file.label }}</a>
+                {%- endif %}{% endfor %}
+                <button data-action="posts">Posts…</button>
+            </div>
+        </details>
+        <details>
+            <summary>Run</summary>
+            <div class="menu">
+                <button data-action="run">Run a Demo…</button>
+                <a href="/pages/side-projects/">All Side Projects</a>
+            </div>
+        </details>
+        <details>
+            <summary>Terminal</summary>
+            <div class="menu">
+                <button data-action="terminal">Toggle Terminal <kbd>Ctrl+`</kbd></button>
+                <button data-action="clear">Clear Terminal</button>
+            </div>
+        </details>
+    </nav>
+    <div class="command-center">
+        {{ tool('back', 'back', 'Go back') }}
+        {{ tool('forward', 'back', 'Go forward') }}
+        <button data-action="search" title="Quick Open (Ctrl+P)">{{ icon('search') }}amiran-gorgazjan</button>
+    </div>
+    <div class="layout">
+        {{ tool('settings', 'layout', 'Customize layout') }}
+        {{ tool('explorer', 'side', 'Toggle primary side bar') }}
+        {{ tool('terminal', 'panel', 'Toggle terminal') }}
+    </div>
+</header>

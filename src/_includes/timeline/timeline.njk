@@ -1,102 +1,10 @@
-{% from "timeline/period.njk" import periodLeft, periodRight with context %}
+{% from "timeline/period.njk" import period with context %}
 
 {% macro timeline() %}
-<style>
-    .cv-container {
-        display: grid;
-        grid-template-columns: 45% 10% 45%;
-        width: 100%;
-        padding-bottom: 4rem;
-    }
 
-    .cv-bubble {
-        background-color: #fff;
-        border-radius: 1rem 1rem 1rem 1rem;
-        padding: 1rem 1rem;
-        position: relative;
-    }
-
-    .cv-bubble--blue {
-        background-color: #046dc4;
-    }
-    .cv-bubble--green {
-        background-color: #48bb78;
-    }
-    .cv-bubble--violet {
-        background-color: #b80748;
-    }
-
-    .cv-bubble--left {
-        border-top-right-radius: 0;
-        transform: rotate(2deg);
-    }
-    .cv-bubble--right {
-        border-top-left-radius: 0;
-        transform: rotate(-2deg);
-    }
-
-    .cv-bubble h2 {
-        margin: 0;
-        font-family: 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
-        line-height: 2rem;
-        font-size: 2rem;
-        text-align: center;
-    }
-    .cv-bubble h3 {
-        margin: 0.8rem 0 0 0;
-        font-size: 1.2rem;
-        font-weight: 100;
-        text-align: center;
-    }
-    .cv-bubble p {
-        margin: 1rem 0 0;
-        font-size: 1rem;
-        line-height: 1.5rem;
-        font-weight: 300;
-    }
-    .cv-tech {
-        margin: 1rem 0 0 0;
-        padding: 0;
-        list-style: none;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.3rem;
-    }
-    .cv-tech li {
-        display: block;
-        margin: 0;
-        padding: 0 0.5rem;
-        border-radius: 0.3rem;
-        font-size: 0.8rem;
-        font-weight: 300;
-        cursor: default;
-    }
-    .cv-bubble--blue .cv-tech li {
-        background-color: #003883;
-    }
-    .cv-bubble--violet .cv-tech li {
-        background-color: #6f0d2d;
-    }
-    .cv-timeline-point {
-        position: relative;
-        width: 2rem;
-        height: 100%;
-        background-color: #fff;
-        margin: 0 auto;
-    }
-    .cv-timeline-point--start {
-        border-radius: 1rem 1rem 0 0;
-    }
-    .cv-timeline-point--blue {
-        background-color: #046dc4;
-    }
-    .cv-timeline-point--violet {
-        background-color: #b80748;
-    }
-</style>
 
 <div class="cv-container">{{
-    periodLeft(
+    period(
         'Deepinsight',
         'Tech Lead',
         "
@@ -111,11 +19,9 @@
             "Next.js", "Puppeteer", "OpenAPI", "FHIR",
             "PostgresQL", "Docker", "Kubernetes", "Conda",
             "Poetry", "Python", "FastAPI", "Team Management"
-        ],
-        "275px"
-    )
+        ])
 }}{{
-    periodRight(
+    period(
         "Block / Tidal",
         "Tech Lead", "
             Tidal is company that aims to revolutionize the music industry by giving artists
@@ -125,11 +31,9 @@
         ", [
             "TypeScript", "Vue.js", "Nuxt", "Node",
             "OpenAPI", "Express", "DynamoDB", "Docker"
-        ],
-        "434px"
-    )
+        ])
 }}{{
-    periodLeft("Pipedrive", "Tech Lead", "
+    period("Pipedrive", "Tech Lead", "
         Pipedrive is a CRM company that helps sales teams manage their sales pipeline.
         I joined them as a full stack engineer where I was responsible for the
         the billing flow, the complete rebuild of the search engine and settings.
@@ -138,11 +42,9 @@
         "Redux", "Jasmine", "OpenAPI", "Kafka",
         "ElasticSearch", "MySQL", "Docker", "AWS S3",
         "RabbitMQ", "Team Management"
-    ],
-    "591px"
-    )
+    ])
 }}{{
-    periodRight(
+    period(
         "ZeroTurnaround",
         "Senior JavaScript Developer",
         "
@@ -150,11 +52,9 @@
             I joined them as a front end developer where I was responsible for the
             complete rebuild of the front end of the XRebel product.
         ",
-        [ "AngluarJS", "jQuery", "React" ],
-        "197px"
-    )
+        [ "AngluarJS", "jQuery", "React" ])
 }}{{
-    periodLeft(
+    period(
         "The Estonian Environment Agency",
         "Full Stack Developer / Product Owner",
         "
@@ -163,11 +63,9 @@
             I joined them as a full stack engineer where I was responsible for the
             complete rebuild of their webside ilmateenistus.ee.
         ",
-        [ "Wordpress", "PHP", "JavaScript", "jQuery" ],
-        "301px"
-    )
+        [ "Wordpress", "PHP", "JavaScript", "jQuery" ])
 }}{{
-    periodRight(
+    period(
         "Kooliksvalmis Project",
         "Full Stack Developer / Team Lead",
         "
@@ -179,15 +77,14 @@
         [
             "JavaScript", "jQuery", "Game Development", "MelonJS",
             "PHP", "Drupal", "React"
-        ],
-        "100px"
-        )
+        ])
 }}{{
-    periodLeft("Vigvam", "Senior Full Stack Engineer", "
+    period("Vigvam", "Senior Full Stack Engineer", "
         Vigvam was a web agency that built websites for small and medium sized companies.
     ", [
         "Wordpress", "PHP", "JavaScript", "jQuery"
-    ], "215px")
+    ])
 }}
 
+</div>
 {% endmacro %}

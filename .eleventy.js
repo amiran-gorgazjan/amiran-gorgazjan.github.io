@@ -11,6 +11,7 @@ module.exports = function(eleventyConfig) {
     eleventyConfig.addWatchTarget("./src/");
 
     eleventyConfig.addPassthroughCopy("src/styles");
+    eleventyConfig.addPassthroughCopy("src/workspace.js");
     eleventyConfig.addPassthroughCopy("src/images");
     eleventyConfig.addPassthroughCopy("src/tests");
     eleventyConfig.addPassthroughCopy("src/modules/**/*.{wav,mp3,ogg}");

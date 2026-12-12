@@ -1,23 +1,7 @@
 // Runs in a private scope alongside one revision's classic scripts.
-return function run({ width, clustered, ticks, draws, frames, snapshots }, seed) {
-    const height = width / 2;
-    let state = seed;
-    Math.random = () => {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        return state / 2 ** 32;
-    };
-    nextCreatureId = 1;
-    stats.frames = [];
-    stats.pendingBirths = [];
-    stats.lineages = new RabbitLineages();
-    config.random = Array.from({ length: 10000 }, Math.random);
-    const world = {
-        width, height, tick: 0, grass: create2dArray(1, width, height),
-        toughness: create2dArray(0.5, width, height), waste: new WasteField(),
-        rabbits: [], wolves: [], rabbitField: create2dArray(null, width, height),
-        wolfField: create2dArray(null, width, height),
-        recordPredatorBirth() { stats.pendingBirths.push(world.tick); },
-    };
+function syntheticWorld(width, clustered, seed) {
+    const world = freshWorld(width, seed);
+    const { height } = world;
     function spawn(Type, x, y) {
         const genetics = settings.genetics[Type.name];
         const animal = new Type({ x, y }, {
@@ -45,46 +29,61 @@ return function run({ width, clustered, ticks, draws, frames, snapshots }, seed)
         }
     }
 
-    function time(n, action) {
+    return world;
+}
+
+return function run({ width, clustered, ticks, draws, frames, snapshots }, seed, saved) {
+    let world = saved ? restore(saved) : syntheticWorld(width, clustered, seed);
+    const { height } = world;
+
+    function time(n, action, layers) {
         const start = performance.now();
         for (let i = 0; i < n; i++) action();
+        if (layers) for (const layer of layers) layer.sync();
         // Avoid counting floating point noise in the timer as a win.
         const elapsed = Math.round((performance.now() - start) * 1000) / 1000;
         if (!elapsed) throw Error('Batch below timer resolution');
         return elapsed / n;
     }
 
-    const step = time(ticks, () => stepWorld(world));
-    const context = () => document.createElement('canvas').getContext('2d');
-    const ground = context(), overlay = context();
-    ground.canvas.width = width;
-    ground.canvas.height = height;
-    const terrainRenderer = new TerrainRenderer(ground, width, height);
-    const creatureRenderer = new CreatureRenderer(overlay, world);
-    const drawTerrain = () => terrainRenderer.render(world);
-    const drawAnimals = () => creatureRenderer.render(world, {});
+    // Keep the original synthetic workload's order. Evolved draws use tick 2000.
+    let step;
+    if (!saved) step = time(ticks, () => stepWorld(world));
+    const isLive = trialName === 'live';
+    const [ground, overlay] = typeof createWebGLTerrain === 'function'
+        ? liveLayersForTest(width, height) : canvasLayers(width, height);
+    const drawTerrain = () => ground.render(world);
+    const drawAnimals = () => overlay.render(world);
     drawTerrain();
     drawAnimals();
-    const terrain = time(draws, drawTerrain);
-    const animals = time(draws, drawAnimals);
+    const output = {};
+    if (isLive && saved) {
+        output.initialGround = ground.pixels();
+        output.initialOverlay = overlay.pixels();
+    }
+    const terrain = time(draws, drawTerrain, isLive && [ground]);
+    const animals = time(draws, drawAnimals, isLive && [overlay]);
 
-    // Continue the same trajectory, including a sample every ten ticks.
+    if (saved) {
+        step = time(ticks, () => stepWorld(world));
+        // Start both the isolated update and combined frame at the checkpoint.
+        world = restore(saved);
+    }
+
     const frame = time(frames, () => {
         stepWorld(world);
         const tones = world.tick % stats.sampleInterval === 0 ? stats.measureWorldState(world) : undefined;
-        terrainRenderer.render(world, tones);
+        ground.render(world, tones);
         drawAnimals();
-    });
+    }, isLive && [ground, overlay]);
 
-    // Force readback outside of timing. Compare output, not private render buffers.
-    const pixels = ctx => new Uint32Array(ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data.buffer);
-    const output = { ground: pixels(ground), overlay: pixels(overlay) };
-    ground.canvas.width = overlay.canvas.width = 0;
+    output.ground = ground.pixels();
+    output.overlay = overlay.pixels();
     const sample = time(snapshots, () => stats.measureWorldState(world));
     const snapshot = stats.frames.at(-1);
     output.snapshot = snapshot.terrain;
     output.rabbits = snapshot.rabbits.cells;
     output.wolves = snapshot.wolves.cells;
     const history = JSON.stringify(snapshot.traits, (_, value) => value instanceof Map ? [...value] : value);
-    return { world, state, output, history, times: { step, terrain, animals, sample, frame } };
+    return { world, state: randomState, output, history, times: { step, terrain, animals, sample, frame } };
 };

@@ -1,7 +1,7 @@
 class WasteField {
     active = [];
     pending = [];
-    foxScent = new Map();
+    foxScent = null;
 
     deposit({ x, y, id }, species, metabolicLoss) {
         const energy = Math.min(metabolicLoss, grassGrowthPerUpdate(settings));
@@ -29,29 +29,32 @@ class WasteField {
     rebuildScent(grass) {
         const width = grass.length;
         const height = grass[0].length;
-        const offsets = [[0, 0], ...config.r1Offsets];
-        this.foxScent.clear();
-        for (const { x, y, id, species } of this.active) {
-            if (species !== 'fox') {
-                continue;
-            }
-            for (const [dx, dy] of offsets) {
-                const nextX = fast_mod(x + dx, width);
-                const nextY = fast_mod(y + dy, height);
-                if (isBlockedMove(grass, x, y, nextX, nextY)) {
-                    continue;
-                }
+        const length = width * height;
+        if (!this.foxScent && !this.active.length) return;
+        if (this.foxScent?.counts.length !== length) {
+            this.foxScent = { counts: new Uint32Array(length), owners: new Float64Array(length), size: 0 };
+        }
 
-                const cell = nextX + nextY * width;
-                let scent = this.foxScent.get(cell);
-                if (!scent) {
-                    scent = { count: 0 };
-                    this.foxScent.set(cell, scent);
-                }
-                scent.count += 1;
-                if (dx === 0 && dy === 0) {
-                    (scent.owners ??= []).push(id);
-                }
+        const scent = this.foxScent;
+        if (scent.size) {
+            scent.counts.fill(0);
+            scent.owners.fill(0);
+            scent.size = 0;
+        }
+        for (const { x, y, id, species } of this.active) {
+            if (species !== 'fox') continue;
+
+            // Owners matter only at the deposit. Zero means no owner, -1 means
+            // multiple foxes, so any fox here can detect another fox's scent.
+            const center = x + y * width;
+            const owner = scent.owners[center];
+            scent.owners[center] = owner && owner !== id ? -1 : id;
+            if (scent.counts[center]++ === 0) scent.size++;
+            for (const offset of config.r1Offsets) {
+                const nx = fast_mod(x + offset[0], width);
+                const ny = fast_mod(y + offset[1], height);
+                if (isBlockedMove(grass, x, y, nx, ny)) continue;
+                if (scent.counts[nx + ny * width]++ === 0) scent.size++;
             }
         }
     }

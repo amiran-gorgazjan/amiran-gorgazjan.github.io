@@ -1,10 +1,20 @@
-<div class="terminal" id="terminal" tabindex="0">
-    <div id="output" class="terminal__output"></div>
-    <div class="command-line" id="cmd">
-        <span class="command-line__path" id="path">amiran@amiran:/srv/public $</span>
-        <span class="command-line__prompt" id="prompt"></span>
-        <span class="command-line__cursor"></span>
+<section class="panel" id="terminal-panel" aria-label="Terminal panel">
+    <div class="splitter" role="separator" aria-orientation="horizontal" aria-label="Terminal height"
+         aria-controls="terminal-panel" tabindex="0" title="Drag to resize terminal. Double-click to reset."></div>
+    <div class="panel-bar">
+        <span class="panel-title">Terminal</span>
+        <span class="shell">{{ icon('terminal') }}bash</span>
+        {{ tool('clear', 'trash', 'Clear terminal') }}
+        {{ tool('maximize', 'up', 'Maximize or restore panel') }}
+        {{ tool('terminal', 'close', 'Close panel') }}
     </div>
+    <div class="terminal" id="terminal" tabindex="-1">
+        <div id="output" class="terminal__output">Type <span>'help'</span> to see available commands.
 </div>
-
+        <div class="command-line" id="cmd">
+            <span class="command-line__path" id="path"><span id="host">amiran@amiran</span>:<span id="cwd">/srv/public</span> $</span>
+            <input id="prompt" placeholder=" " aria-label="Terminal command" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+    </div>
+</section>
 <script type="module" src="/build/terminal.js"></script>

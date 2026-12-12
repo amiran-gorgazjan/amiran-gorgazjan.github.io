@@ -1,7 +1,11 @@
-{% macro sidebarLink(href, label, icon, noHighlight = false) %}
-    <a
-        href="{{ href }}"
-        class="{{icon}} {{ 'active' if not noHighlight and ((href == page.url) or ((href + '/') == page.url)) }}">
-        {{ label }}
-    </a>
-{% endmacro %}
+{% macro icon(name) -%}
+<svg class="icon icon-{{ name }}" aria-hidden="true"><use href="/images/icons.svg#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro tool(action, name, label) -%}
+<button data-action="{{ action }}" title="{{ label }}" aria-label="{{ label }}">{{ icon(name) }}</button>
+{%- endmacro %}
+
+{% macro fileLink(file) -%}
+<a class="file" href="{{ file.url }}" title="{{ file.label }}"{% if page.url == file.url %} aria-current="page"{% endif %}>{{ icon(file.icon) }}<span>{{ file.name }}</span></a>
+{%- endmacro %}

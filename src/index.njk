@@ -1,0 +1,28 @@
+---
+layout: base.njk
+---
+{% from "sidebarLink.njk" import icon %}
+<div class="readme">
+    <div class="intro">
+        <h1>Amiran Gorgazjan</h1>
+        <p class="role">Tech Lead &amp; Senior Software Engineer</p>
+        <p>Hello! I’m Amiran. I’ve spent over a decade building web applications and leading engineering teams.</p>
+        <p>I work with <code>TypeScript</code>, <code>Python</code>, <code>Node.js</code>, <code>React</code> and <code>Vue</code>.</p>
+    </div>
+
+    <h2>Explore</h2>
+    <div class="links">
+        <a href="/pages/cv/">{{ icon('document') }}View my CV</a>
+        <a href="/pages/side-projects/">{{ icon('folder') }}Side projects</a>
+        <a href="{{ workspace.github }}">{{ icon('github') }}GitHub{{ icon('external') }}</a>
+    </div>
+
+    <h2>Recent posts</h2>
+    <ul class="posts">
+        {%- for file in workspace.files %}
+        {%- if file.folder == 'posts' %}
+        <li><a href="{{ file.url }}">{{ icon('markdown') }}{{ file.label }}</a></li>
+        {%- endif %}
+        {%- endfor %}
+    </ul>
+</div>

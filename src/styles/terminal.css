@@ -1,74 +1,43 @@
-.terminal {
-    background-color: #111;
-    color: #a5e844;
-    padding: 0.5rem;
-    box-sizing: border-box;
-    font-family: 'Chicago', 'Roboto Mono', monospace;
-    font-size: 24px;
-    line-height: 24px;
-    text-shadow: 0 0 20px rgba(165,232,68, 0.20);
-
-    background: radial-gradient(
-        circle at 50% 50%,
-        rgba(0, 255, 0, 0.05) 0%,
-        rgba(0, 255, 0, 0.05) 10%,
-        transparent 100%,
-        transparent 100%
-    ),
-    repeating-linear-gradient(
-        to bottom,
-        #000 0px,
-        rgba(0, 255, 0, 0.1) 1px,
-        transparent 2px,
-        transparent 1px
-    ), #111;
+.panel {
+    position: relative;
+    background: var(--editor);
+    border-top: 1px solid #383838;
+    height: var(--panel-size, clamp(110px, 17vh, 240px));
+    flex: none;
+    display: flex;
+    flex-direction: column;
 }
-
-.terminal:focus {
+.initial .panel, .no-terminal .panel, .maximized main, .maximized .breadcrumbs, .maximized .editor-bar { display: none }
+.maximized .panel { height: 100% }
+.maximized .panel .splitter { display: none }
+.maximized .icon-up { transform: rotate(180deg) }
+.panel-bar { min-height: 36px; gap: 3px; padding: 0 12px 0 20px }
+.panel-title { text-transform: uppercase; font-size: 11px; color: #eee; padding: 5px 0; border-bottom: 1px solid var(--accent) }
+.shell { margin-left: auto; margin-right: 8px; gap: 6px }
+.terminal {
+    color: #d4d4d4;
+    padding: 6px 20px 10px;
+    font: 14px/21px var(--mono);
+    overflow: auto;
+    flex: 1;
+    cursor: text;
     outline: none;
 }
-
-.terminal.shake {
-    animation: shake 0.5s infinite;
+.terminal__output { white-space: pre-wrap; overflow-wrap: anywhere; color: #b9b9b9 }
+.terminal__output > span, #host { color: #78cf91 }
+.terminal__output > div { white-space: pre; line-height: 1.15 }
+.command-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1ch }
+#cwd { color: #6cb6fa }
+#prompt { flex: 1; min-width: 8ch; outline: none }
+.command-line:not(:focus-within) #prompt:placeholder-shown { background: linear-gradient(#bbb, #bbb) left center/1ch 1.15em no-repeat }
+@media (max-width: 600px) {
+    .terminal { padding: 3px 12px 7px; font-size: 12px }
+    .panel-bar { padding: 0 10px }
 }
-
-.terminal__output {
-    white-space: pre
-}
-
-.command-line__prompt {
-    white-space: pre
-}
-
-.command-line__cursor {
-    display: inline-block;
-    width: 0.5em;
-    height: 1em;
-    border: 1px solid #a5e844;
-    box-sizing: border-box;
-}
-
-.terminal:focus .command-line__cursor {
-    background-color: #a5e844;
-}
-
-.command-line {
-    display: flex;
-}
-
-.command-line__path {
-    margin-right: 0.5rem;
-}
-
-.command-line__prompt {
-
-}
-
-@keyframes shake {
-    0% { transform: skewX(-1deg) skewY(-1deg) rotate(-1deg) translate(0, 0); }
-    5% { transform: skewX(1deg) skewY(1deg) rotate(1deg) translate(5px, 5px); }
-    10% { transform: skewX(-0.5deg) skewY(-0.5deg) rotate(-0.5deg) translate(-5px, -5px); }
-    15% { transform: skewX(0.5deg) skewY(0.5deg) rotate(-0.5deg) translate(-2px, -2px); }
-    20% { transform: skewX(0deg) skewY(0deg) rotate(0deg) translate(0, 0); }
-    100% { transform: skewX(0deg) skewY(0deg) rotate(0deg) translate(0, 0); }
+@media (prefers-reduced-motion: no-preference) {
+    .terminal.shake { animation: shake .1s }
+    @keyframes shake {
+        25% { transform: translateX(4px) }
+        75% { transform: translateX(-4px) }
+    }
 }

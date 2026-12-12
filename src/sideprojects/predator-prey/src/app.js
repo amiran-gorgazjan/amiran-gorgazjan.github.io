@@ -36,8 +36,9 @@ const world = {
         stats.pendingBirths.push(world.tick);
     },
 };
-let terrainRenderer = new TerrainRenderer(ctx, width, height);
-let creatureRenderer = new CreatureRenderer(animalCtx, world);
+let terrainRenderer;
+let creatureRenderer;
+let liveLayers;
 
 const settingsControls = new SettingsControls(settings);
 const canvasControls = new CanvasControls({ canvas: '#canvas', tool: '#canvas-tool' });
@@ -51,17 +52,64 @@ let lastSpeed = settings.simSpeed.value;
 let timer;
 let animation;
 
+// Keep the interactive canvas in place so switching backends never detaches
+// pointer handlers. The two GPU layers are transparent to pointer events.
+function prepareLiveLayers({ width, height }) {
+    try {
+        if (!liveLayers) {
+            liveLayers = [createWebGLTerrain(), createWebGLAnimals()];
+            for (const { canvas: layer } of liveLayers) {
+                layer.className = 'animal-canvas';
+                layer.setAttribute('aria-hidden', 'true');
+                layer.addEventListener('webglcontextlost', useCanvasFallback);
+                canvas.parentElement.append(layer);
+            }
+        }
+        for (const layer of liveLayers) layer.resize(width, height);
+    } catch (error) {
+        console.warn('Using Canvas 2D for the habitat.', error);
+        removeLiveLayers();
+    }
+}
+
+function removeLiveLayers() {
+    for (const { canvas: layer } of liveLayers ?? []) {
+        layer.removeEventListener('webglcontextlost', useCanvasFallback);
+        layer.remove();
+    }
+    liveLayers = null;
+}
+
+function useCanvasFallback() {
+    removeLiveLayers();
+    renderWorld();
+}
+
 function renderWorld(terrain = frame?.terrain) {
     const displayed = frame ?? world;
     if (canvas.width !== displayed.width || canvas.height !== displayed.height) {
         canvas.width = displayed.width;
         canvas.height = displayed.height;
-        terrainRenderer = new TerrainRenderer(ctx, displayed.width, displayed.height);
-        creatureRenderer = new CreatureRenderer(animalCtx, displayed);
+        terrainRenderer = creatureRenderer = null;
     }
 
-    terrainRenderer.render(world, terrain);
     const animal = frame ? null : inspected?.animals.find(isPresent);
+    // Replay uses recorded tones and compact cell arrays. Canvas 2D also
+    // handles the inspection ring and the translucent lineage highlights.
+    if (liveLayers) {
+        const detailed = Boolean(frame || animal || selectedLineageId);
+        for (const layer of liveLayers) {
+            if (layer.canvas.hidden !== detailed) layer.canvas.hidden = detailed;
+        }
+        if (!detailed) {
+            for (const layer of liveLayers) layer.render(world);
+            return;
+        }
+    }
+
+    terrainRenderer ??= new TerrainRenderer(ctx, displayed.width, displayed.height);
+    creatureRenderer ??= new CreatureRenderer(animalCtx, displayed);
+    terrainRenderer.render(world, terrain);
     creatureRenderer.render(displayed, { selectedLineageId, inspected: animal });
 }
 
@@ -292,6 +340,7 @@ ui.mapSizeForm.addEventListener('submit', event => {
     world.wolfField = resizeField(world.wolfField, width, height, null);
     world.width = width;
     world.height = height;
+    if (liveLayers) prepareLiveLayers(world);
     world.waste.terrainChanged(world.grass);
     world.rabbits = world.rabbits.filter(isPresent);
     world.wolves = world.wolves.filter(isPresent);
@@ -326,6 +375,7 @@ settingsControls.on('change', path => {
     renderWorld();
 });
 
+prepareLiveLayers(world);
 updateTraitOptions();
 const initialTerrain = stats.measureWorldState(world);
 renderControls();

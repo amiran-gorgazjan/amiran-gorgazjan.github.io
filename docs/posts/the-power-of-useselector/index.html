@@ -14,6 +14,7 @@
     <meta name="keywords" content="Tech Lead, TypeScript, Python, Node.js, React, Vue, Web Applications, Architecture, Coding Practices, Development Strategies, Software Engineering">
     <meta name="author" content="Amiran Gorgazjan">
 
+    <link rel="icon" href="/images/favicon.svg">
     <link rel="stylesheet" href="/styles/global.css">
     <link rel="stylesheet" href="/styles/sidebar.css">
     <link rel="stylesheet" href="/styles/md-content.css">
@@ -21,109 +22,118 @@
     <link rel="stylesheet" href="/styles/prism-material-dark.css">
 </head>
 
-<body>
-    <div class="site-container">
-        <div class="site-container__sidebar">
-            
 
-<div class="sidebar sidebar--open">
-    <div class="sidebar__close">✕</div>
-    <div class="sidebar__open">☰</div>
 
-    <div class="sidebar__content">
-        <div class="sidebar__label">Explorer</div>
-
-        <ul>
-            <li>
-    <a
-        href="/"
-        class="html ">
-        index.html
-    </a>
-</li>
-            <li>
-                
-    <a
-        href="/pages/cv"
-        class="folder ">
-        pages/
-    </a>
-
-                <ul>
-                    <li>
-    <a
-        href="/pages/cv"
-        class="html ">
-        cv.html
-    </a>
-</li>
-                    <li>
-    <a
-        href="/pages/side-projects"
-        class="html ">
-        side-projects.html
-    </a>
-</li>
-                </ul>
-            </li>
-            <li>
-                
-    <a
-        href="/posts/uvicorn-vs-gunicorn"
-        class="folder ">
-        posts/
-    </a>
-
-                <ul>
-                    <li>
-    <a
-        href="/posts/uvicorn-vs-gunicorn"
-        class="html ">
-        uvicorn vs gunicorn.html
-    </a>
-</li>
-                    <li>
-    <a
-        href="/posts/signal-based-entity-system"
-        class="html ">
-        signal based entity system.html
-    </a>
-</li>
-                    <li>
-    <a
-        href="/posts/the-power-of-useselector"
-        class="html active">
-        the power of useSelector.html
-    </a>
-</li>
-                    <li>
-    <a
-        href="/posts/defeating-procrastination-essay"
-        class="html ">
-        defeating procrastination - an essay.html
-    </a>
-</li>
-                </ul>
-            </li>
-        </ul>
+<body class="initial"><header class="titlebar">
+    <a class="logo" href="/" title="Home" aria-label="Home"><svg class="icon icon-vscode" aria-hidden="true"><use href="/images/icons.svg#vscode"></use></svg></a>
+    <button data-action="explorer" title="Toggle explorer" aria-label="Toggle explorer"><svg class="icon icon-files" aria-hidden="true"><use href="/images/icons.svg#files"></use></svg></button>
+    <nav class="menus" aria-label="Main menu">
+        <details>
+            <summary>File</summary>
+            <div class="menu">
+                <button data-action="search">Open File… <kbd>Ctrl+P</kbd></button>
+                <button data-action="close">Close Editor</button>
+                <button data-action="settings">Preferences</button>
+            </div>
+        </details>
+        <details>
+            <summary>View</summary>
+            <div class="menu">
+                <button data-action="explorer">Explorer <kbd>Ctrl+B</kbd></button>
+                <button data-action="terminal">Terminal <kbd>Ctrl+`</kbd></button>
+                <button data-action="reader">Toggle Reading Mode</button>
+            </div>
+        </details>
+        <details>
+            <summary>Go</summary>
+            <div class="menu">
+                <a href="/">Amiran Gorgazjan</a>
+                <a href="/pages/cv/">Curriculum vitae</a>
+                <a href="/pages/side-projects/">Side projects</a>
+                <button data-action="posts">Posts…</button>
+            </div>
+        </details>
+        <details>
+            <summary>Run</summary>
+            <div class="menu">
+                <button data-action="run">Run a Demo…</button>
+                <a href="/pages/side-projects/">All Side Projects</a>
+            </div>
+        </details>
+        <details>
+            <summary>Terminal</summary>
+            <div class="menu">
+                <button data-action="terminal">Toggle Terminal <kbd>Ctrl+`</kbd></button>
+                <button data-action="clear">Clear Terminal</button>
+            </div>
+        </details>
+    </nav>
+    <div class="command-center">
+        <button data-action="back" title="Go back" aria-label="Go back"><svg class="icon icon-back" aria-hidden="true"><use href="/images/icons.svg#back"></use></svg></button>
+        <button data-action="forward" title="Go forward" aria-label="Go forward"><svg class="icon icon-back" aria-hidden="true"><use href="/images/icons.svg#back"></use></svg></button>
+        <button data-action="search" title="Quick Open (Ctrl+P)"><svg class="icon icon-search" aria-hidden="true"><use href="/images/icons.svg#search"></use></svg>amiran-gorgazjan</button>
     </div>
-</div>
+    <div class="layout">
+        <button data-action="settings" title="Customize layout" aria-label="Customize layout"><svg class="icon icon-layout" aria-hidden="true"><use href="/images/icons.svg#layout"></use></svg></button>
+        <button data-action="explorer" title="Toggle primary side bar" aria-label="Toggle primary side bar"><svg class="icon icon-side" aria-hidden="true"><use href="/images/icons.svg#side"></use></svg></button>
+        <button data-action="terminal" title="Toggle terminal" aria-label="Toggle terminal"><svg class="icon icon-panel" aria-hidden="true"><use href="/images/icons.svg#panel"></use></svg></button>
+    </div>
+</header>
 
-<script>
-    const sidebar = document.querySelector('.sidebar');
-    const sidebarClose = document.querySelectorAll('.sidebar__close, .sidebar__open');
+    <div class="workbench"><nav class="activity" aria-label="Activity bar">
+    <button data-action="explorer" title="Explorer (Ctrl+B)" aria-label="Explorer (Ctrl+B)"><svg class="icon icon-files" aria-hidden="true"><use href="/images/icons.svg#files"></use></svg></button>
+    <button data-action="search" title="Search files (Ctrl+P)" aria-label="Search files (Ctrl+P)"><svg class="icon icon-search" aria-hidden="true"><use href="/images/icons.svg#search"></use></svg></button>
+    <a href="https://github.com/amiran-gorgazjan/amiran-gorgazjan.github.io" title="Source on GitHub" aria-label="Source on GitHub"><svg class="icon icon-branch" aria-hidden="true"><use href="/images/icons.svg#branch"></use></svg></a>
+    <button data-action="run" title="Run a demo" aria-label="Run a demo"><svg class="icon icon-play" aria-hidden="true"><use href="/images/icons.svg#play"></use></svg></button>
+    <a href="/pages/side-projects/" title="Side projects" aria-label="Side projects"><svg class="icon icon-extensions" aria-hidden="true"><use href="/images/icons.svg#extensions"></use></svg></a>
+    <a class="profile" href="/pages/cv/" title="View CV" aria-label="View CV"><svg class="icon icon-account" aria-hidden="true"><use href="/images/icons.svg#account"></use></svg></a>
+    <button data-action="settings" title="Settings" aria-label="Settings"><svg class="icon icon-settings" aria-hidden="true"><use href="/images/icons.svg#settings"></use></svg></button>
+</nav>
+<button class="overlay" data-action="explorer" aria-label="Dismiss explorer" tabindex="-1"></button>
+<nav class="sidebar" id="explorer" aria-label="Explorer">
+    <div class="sidebar-content">
+        <div class="sidebar-heading">Explorer <button data-action="settings" title="Explorer settings" aria-label="Explorer settings"><svg class="icon icon-more" aria-hidden="true"><use href="/images/icons.svg#more"></use></svg></button><button data-action="explorer" title="Close explorer" aria-label="Close explorer"><svg class="icon icon-close" aria-hidden="true"><use href="/images/icons.svg#close"></use></svg></button></div>
+        <details open class="tree">
+            <summary><svg class="icon icon-right" aria-hidden="true"><use href="/images/icons.svg#right"></use></svg>Amiran-Gorgazjan</summary>
+            <details open class="folder pages">
+                <summary><svg class="icon icon-right" aria-hidden="true"><use href="/images/icons.svg#right"></use></svg><svg class="icon icon-folder" aria-hidden="true"><use href="/images/icons.svg#folder"></use></svg>pages</summary><a class="file" href="/pages/cv/" title="Curriculum vitae"><svg class="icon icon-person" aria-hidden="true"><use href="/images/icons.svg#person"></use></svg><span>cv.md</span></a><a class="file" href="/pages/side-projects/" title="Side projects"><svg class="icon icon-code" aria-hidden="true"><use href="/images/icons.svg#code"></use></svg><span>side-projects.md</span></a>
+            </details>
+            <details open class="folder posts">
+                <summary><svg class="icon icon-right" aria-hidden="true"><use href="/images/icons.svg#right"></use></svg><svg class="icon icon-folder" aria-hidden="true"><use href="/images/icons.svg#folder"></use></svg>posts</summary><a class="file" href="/posts/uvicorn-vs-gunicorn/" title="Uvicorn vs. Gunicorn"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg><span>uvicorn-vs-gunicorn.md</span></a><a class="file" href="/posts/signal-based-entity-system/" title="Building a signals-based entity system"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg><span>signal-based-entity-system.md</span></a><a class="file" href="/posts/the-power-of-useselector/" title="The power of useSelector" aria-current="page"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg><span>the-power-of-useSelector.md</span></a><a class="file" href="/posts/defeating-procrastination-essay/" title="Defeating procrastination"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg><span>defeating-procrastination.md</span></a>
+            </details>
+            <a class="file" href="/" title="Amiran Gorgazjan"><svg class="icon icon-info" aria-hidden="true"><use href="/images/icons.svg#info"></use></svg><span>README.md</span></a>
+        </details>
+        <details class="section" id="outline">
+            <summary><svg class="icon icon-right" aria-hidden="true"><use href="/images/icons.svg#right"></use></svg>Outline</summary>
+            <div></div>
+        </details>
+        <details class="section">
+            <summary><svg class="icon icon-right" aria-hidden="true"><use href="/images/icons.svg#right"></use></svg>Open editors</summary>
+            <div id="open-files"></div>
+        </details>
+    </div>
+    <div class="splitter" role="separator" aria-orientation="vertical" aria-label="Explorer width"
+         aria-controls="explorer" tabindex="0" title="Drag to resize Explorer. Double-click to reset."></div>
+</nav>
 
-    sidebarClose.forEach(el => el.addEventListener('click', () => {
-        sidebar.classList.toggle('sidebar--closed');
-        sidebar.classList.toggle('sidebar--open');
-    }));
-</script>
-        </div>
-
-        <div class="site-container__content-scroll">
-            <div class="site-container__content">
-                <div class="md-content">
-                    <h1>The Power of <code>useSelector</code>: Optimizing Rendering Performance in React/Redux</h1>
+        <div class="editor">
+            <div class="editor-bar">
+                <nav class="tabs" aria-label="Open editors">
+                    <div class="tab"><a class="file" href="/" title="Amiran Gorgazjan"><svg class="icon icon-info" aria-hidden="true"><use href="/images/icons.svg#info"></use></svg><span>README.md</span></a><button data-action="close" title="Close README.md" aria-label="Close README.md"><svg class="icon icon-close" aria-hidden="true"><use href="/images/icons.svg#close"></use></svg></button></div>
+                    <div class="tab"><a class="file" href="/pages/cv/" title="Curriculum vitae"><svg class="icon icon-person" aria-hidden="true"><use href="/images/icons.svg#person"></use></svg><span>cv.md</span></a><button data-action="close" title="Close cv.md" aria-label="Close cv.md"><svg class="icon icon-close" aria-hidden="true"><use href="/images/icons.svg#close"></use></svg></button></div>
+                    <div class="tab"><a class="file" href="/pages/side-projects/" title="Side projects"><svg class="icon icon-code" aria-hidden="true"><use href="/images/icons.svg#code"></use></svg><span>side-projects.md</span></a><button data-action="close" title="Close side-projects.md" aria-label="Close side-projects.md"><svg class="icon icon-close" aria-hidden="true"><use href="/images/icons.svg#close"></use></svg></button></div>
+                    <div class="tab"><a class="file" href="/posts/the-power-of-useselector/" title="The power of useSelector" aria-current="page"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg><span>the-power-of-useSelector.md</span></a><button data-action="close" title="Close the-power-of-useSelector.md" aria-label="Close the-power-of-useSelector.md"><svg class="icon icon-close" aria-hidden="true"><use href="/images/icons.svg#close"></use></svg></button></div>
+                </nav>
+                <button data-action="window" title="Open this page in a new tab" aria-label="Open this page in a new tab"><svg class="icon icon-split" aria-hidden="true"><use href="/images/icons.svg#split"></use></svg></button>
+                <button data-action="settings" title="Editor settings" aria-label="Editor settings"><svg class="icon icon-more" aria-hidden="true"><use href="/images/icons.svg#more"></use></svg></button>
+            </div>
+            <div class="breadcrumbs"><button data-action="search">posts</button><svg class="icon icon-right" aria-hidden="true"><use href="/images/icons.svg#right"></use></svg>
+                <button data-action="search"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg>the-power-of-useSelector.md</button>
+                <svg class="icon icon-right" aria-hidden="true"><use href="/images/icons.svg#right"></use></svg><button data-action="outline"><span>#</span><span>The power of useSelector</span></button>
+            </div>
+            <main tabindex="0" id="editor">
+                <div class="gutter" aria-hidden="true"></div>
+                <article class="md-content"><h1>The Power of <code>useSelector</code>: Optimizing Rendering Performance in React/Redux</h1>
 <p>In the realm of React development, particularly when integrating with Redux for state management, performance optimization is a key concern. A critical yet often overlooked aspect of this optimization is the selective selection of data from the Redux store. Let's explore why this is vital for rendering performance and how the <code>useSelector</code> hook in React can be a game-changer.</p>
 <h2>The Role of the Store in React/Redux</h2>
 <p>In React/Redux applications, the 'store' is the heart of state management, serving as a centralized hub for the application's state. This centralized management system is essential for consistent data flow and interaction among various components. However, how you interact with this store significantly impacts your application's performance.</p>
@@ -160,24 +170,64 @@
 <h2>Conclusion</h2>
 <p>In React/Redux applications, efficient rendering performance is crucial for a seamless user experience. By leveraging the <code>useSelector</code> hook, developers can significantly optimize their application's performance. This approach minimizes memory usage, reduces unnecessary rerenders, and speeds up component mounting, leading to a more responsive and efficient application.</p>
 <p>Selective store selection with <code>useSelector</code> is not just a performance optimization technique; it’s a fundamental best practice in React/Redux development. Embrace it to build faster, more efficient applications. Happy coding!</p>
-
-                </div>
-            </div>
-        </div>
-
-        <div class="site-container__terminal">
-            <div class="terminal" id="terminal" tabindex="0">
-    <div id="output" class="terminal__output"></div>
-    <div class="command-line" id="cmd">
-        <span class="command-line__path" id="path">amiran@amiran:/srv/public $</span>
-        <span class="command-line__prompt" id="prompt"></span>
-        <span class="command-line__cursor"></span>
+</article>
+            </main><section class="panel" id="terminal-panel" aria-label="Terminal panel">
+    <div class="splitter" role="separator" aria-orientation="horizontal" aria-label="Terminal height"
+         aria-controls="terminal-panel" tabindex="0" title="Drag to resize terminal. Double-click to reset."></div>
+    <div class="panel-bar">
+        <span class="panel-title">Terminal</span>
+        <span class="shell"><svg class="icon icon-terminal" aria-hidden="true"><use href="/images/icons.svg#terminal"></use></svg>bash</span>
+        <button data-action="clear" title="Clear terminal" aria-label="Clear terminal"><svg class="icon icon-trash" aria-hidden="true"><use href="/images/icons.svg#trash"></use></svg></button>
+        <button data-action="maximize" title="Maximize or restore panel" aria-label="Maximize or restore panel"><svg class="icon icon-up" aria-hidden="true"><use href="/images/icons.svg#up"></use></svg></button>
+        <button data-action="terminal" title="Close panel" aria-label="Close panel"><svg class="icon icon-close" aria-hidden="true"><use href="/images/icons.svg#close"></use></svg></button>
     </div>
+    <div class="terminal" id="terminal" tabindex="-1">
+        <div id="output" class="terminal__output">Type <span>'help'</span> to see available commands.
 </div>
-
+        <div class="command-line" id="cmd">
+            <span class="command-line__path" id="path"><span id="host">amiran@amiran</span>:<span id="cwd">/srv/public</span> $</span>
+            <input id="prompt" placeholder=" " aria-label="Terminal command" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+    </div>
+</section>
 <script type="module" src="/build/terminal.js"></script>
 
         </div>
     </div>
+    <footer>
+        <button data-action="terminal" title="Toggle terminal" aria-label="Toggle terminal"><svg class="icon icon-remote" aria-hidden="true"><use href="/images/icons.svg#remote"></use></svg></button>
+        <a href="https://github.com/amiran-gorgazjan/amiran-gorgazjan.github.io" title="View repository"><svg class="icon icon-branch" aria-hidden="true"><use href="/images/icons.svg#branch"></use></svg>main</a>
+        <span><svg class="icon icon-error" aria-hidden="true"><use href="/images/icons.svg#error"></use></svg>0 <svg class="icon icon-warning" aria-hidden="true"><use href="/images/icons.svg#warning"></use></svg>0</span>
+        <span id="position">Ln 1, Col 1</span>
+        <span class="optional">Spaces: 2</span><span class="optional">UTF-8</span><span class="optional">LF</span>
+        <button data-action="reader" title="Toggle reading mode"><svg class="icon icon-code" aria-hidden="true"><use href="/images/icons.svg#code"></use></svg>Markdown</button>
+        <a href="https://github.com/amiran-gorgazjan" title="GitHub" aria-label="GitHub"><svg class="icon icon-github" aria-hidden="true"><use href="/images/icons.svg#github"></use></svg></a>
+        <button data-action="posts" title="Recent posts" aria-label="Recent posts"><svg class="icon icon-bell" aria-hidden="true"><use href="/images/icons.svg#bell"></use></svg></button>
+    </footer><dialog id="picker" aria-label="Quick open">
+    <input autofocus type="search" placeholder="Search files by name…" aria-label="Search files" autocomplete="off">
+    <div class="results">
+        <a href="/" data-group=""><svg class="icon icon-info" aria-hidden="true"><use href="/images/icons.svg#info"></use></svg>README.md <small>Amiran Gorgazjan</small></a>
+        <a href="/pages/cv/" data-group="pages"><svg class="icon icon-person" aria-hidden="true"><use href="/images/icons.svg#person"></use></svg>cv.md <small>Curriculum vitae</small></a>
+        <a href="/pages/side-projects/" data-group="pages"><svg class="icon icon-code" aria-hidden="true"><use href="/images/icons.svg#code"></use></svg>side-projects.md <small>Side projects</small></a>
+        <a href="/posts/uvicorn-vs-gunicorn/" data-group="posts"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg>uvicorn-vs-gunicorn.md <small>Uvicorn vs. Gunicorn</small></a>
+        <a href="/posts/signal-based-entity-system/" data-group="posts"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg>signal-based-entity-system.md <small>Building a signals-based entity system</small></a>
+        <a href="/posts/the-power-of-useselector/" data-group="posts"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg>the-power-of-useSelector.md <small>The power of useSelector</small></a>
+        <a href="/posts/defeating-procrastination-essay/" data-group="posts"><svg class="icon icon-markdown" aria-hidden="true"><use href="/images/icons.svg#markdown"></use></svg>defeating-procrastination.md <small>Defeating procrastination</small></a>
+        <a href="/sideprojects/predator-prey/" data-group="run"><svg class="icon icon-play" aria-hidden="true"><use href="/images/icons.svg#play"></use></svg>Predator-prey simulation</a>
+        <a href="/sideprojects/molecular-dynamics-js/" data-group="run"><svg class="icon icon-play" aria-hidden="true"><use href="/images/icons.svg#play"></use></svg>Molecular dynamics simulation</a>
+        <a href="/sideprojects/molecular-dynamics/" data-group="run"><svg class="icon icon-play" aria-hidden="true"><use href="/images/icons.svg#play"></use></svg>Molecular dynamics prototype</a>
+    </div>
+    <p hidden>No matching files</p>
+</dialog>
+<dialog id="settings" aria-label="Layout settings">
+    <div>Layout <button data-action="dismiss" title="Close settings" aria-label="Close settings"><svg class="icon icon-close" aria-hidden="true"><use href="/images/icons.svg#close"></use></svg></button></div>
+    <label><input type="checkbox" data-action="explorer"> Explorer</label>
+    <label><input type="checkbox" data-action="terminal"> Terminal</label>
+    <label><input type="checkbox" data-action="numbers"> Line numbers</label>
+    <label><input type="checkbox" data-action="reader"> Reading mode</label>
+    <button data-action="reset">Reset layout</button>
+</dialog>
+
+    <script src="/workspace.js"></script>
 </body>
 </html>
