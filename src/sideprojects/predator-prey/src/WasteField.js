@@ -12,7 +12,7 @@ class WasteField {
         const maxEnergy = settings.maxVegetationEnergy.value;
         for (const { x, y, energy } of this.active) {
             const grassEnergy = grass[x]?.[y];
-            if (grassEnergy != null && grassEnergy < maxEnergy) {
+            if (grassEnergy >= 0 && grassEnergy < maxEnergy) {
                 grass[x][y] = Math.min(grassCapacity(toughness[x][y], maxEnergy), grassEnergy + energy);
             }
         }
@@ -22,7 +22,7 @@ class WasteField {
     }
 
     terrainChanged(grass) {
-        this.active = this.active.filter(({ x, y }) => grass[x]?.[y] != null);
+        this.active = this.active.filter(({ x, y }) => grass[x]?.[y] >= 0);
         this.rebuildScent(grass);
     }
 
