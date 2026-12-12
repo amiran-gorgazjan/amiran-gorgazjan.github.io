@@ -35,16 +35,18 @@ function updateGrass({ grass, toughness }, settings) {
     const growthRate = grassGrowthPerUpdate(settings);
 
     for (let x = 0; x < grass.length; x++) {
-        for (let y = 0; y < grass[x].length; y++) {
-            const energy = grass[x][y];
-            if (energy === null) {
+        const column = grass[x];
+        const traits = toughness[x];
+        for (let y = 0; y < column.length; y++) {
+            const energy = column[y];
+            if (energy === grassBarrier) {
                 continue;
             }
             if (energy === 0) {
-                toughness[x][y] = seedGrass(grass, toughness, x, y, growthRate);
+                traits[y] = seedGrass(grass, toughness, x, y, growthRate);
             }
-            const trait = toughness[x][y];
-            grass[x][y] = Math.min(grassCapacity(trait, maxEnergy), energy + growthRate * (1.5 - trait));
+            const trait = traits[y];
+            column[y] = Math.min(grassCapacity(trait, maxEnergy), energy + growthRate * (1.5 - trait));
         }
     }
 }

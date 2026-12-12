@@ -51,7 +51,7 @@ let lastSpeed = settings.simSpeed.value;
 let timer;
 let animation;
 
-function renderWorld() {
+function renderWorld(terrain = frame?.terrain) {
     const displayed = frame ?? world;
     if (canvas.width !== displayed.width || canvas.height !== displayed.height) {
         canvas.width = displayed.width;
@@ -60,7 +60,7 @@ function renderWorld() {
         creatureRenderer = new CreatureRenderer(animalCtx, displayed);
     }
 
-    terrainRenderer.render(world, frame?.terrain);
+    terrainRenderer.render(world, terrain);
     const animal = frame ? null : inspected?.animals.find(isPresent);
     creatureRenderer.render(displayed, { selectedLineageId, inspected: animal });
 }
@@ -68,15 +68,6 @@ function renderWorld() {
 function isPresent(animal) {
     const field = animal instanceof Rabbit ? world.rabbitField : world.wolfField;
     return field[animal.x]?.[animal.y] === animal;
-}
-
-function resizeField(field, width, height, fillValue) {
-    return Array.from({ length: width }, (_, x) => {
-        const column = field[x]?.slice(0, height) ?? [];
-        const previousHeight = column.length;
-        column.length = height;
-        return column.fill(fillValue, previousHeight);
-    });
 }
 
 function renderMapSizeControls() {
@@ -95,7 +86,7 @@ function renderInspection() {
         const { x, y } = inspected;
         const energy = world.grass[x][y];
         const toughness = world.toughness[x][y];
-        ui.inspection.textContent = energy === null ? 'Barrier'
+        ui.inspection.textContent = energy === grassBarrier ? 'Barrier'
             : `Vegetation energy ${numberFormat.format(energy)} · Toughness ${numberFormat.format(toughness)} · Shelter ${numberFormat.format(100 * grassShelter(energy, toughness))}%`;
         return;
     }
@@ -205,21 +196,15 @@ function showFrame(nextFrame) {
 }
 
 function step() {
-    world.tick += 1;
-    if (world.tick % 2 === 0) {
-        updateGrass(world, settings);
-    }
-    updateCreatures(world, 'rabbits');
-    updateCreatures(world, 'wolves');
-    removeCreatures(world, 'rabbits');
-    world.waste.advance(world);
+    stepWorld(world);
 
+    let terrain;
     if (world.tick % stats.sampleInterval === 0) {
-        stats.measureWorldState(world);
+        terrain = stats.measureWorldState(world);
         renderControls();
         renderHistory();
     }
-    renderWorld();
+    renderWorld(terrain);
     scheduleStep();
 }
 
@@ -257,11 +242,11 @@ canvasControls.on('click.canvas', (position, tool) => {
 canvasControls.on('edit.canvas', (cells, blocked) => {
     for (const { x, y } of cells) {
         if (blocked) {
-            world.grass[x][y] = null;
+            world.grass[x][y] = grassBarrier;
             world.toughness[x][y] = 0.5;
             world.rabbitField[x][y] = null;
             world.wolfField[x][y] = null;
-        } else if (world.grass[x][y] === null) {
+        } else if (world.grass[x][y] === grassBarrier) {
             world.grass[x][y] = 0;
         }
     }
@@ -342,9 +327,9 @@ settingsControls.on('change', path => {
 });
 
 updateTraitOptions();
-stats.measureWorldState(world);
+const initialTerrain = stats.measureWorldState(world);
 renderControls();
 renderHistory();
-renderWorld();
+renderWorld(initialTerrain);
 new ResizeObserver(renderHistory).observe(statsRenderer.traitsCanvas);
 scheduleStep();
