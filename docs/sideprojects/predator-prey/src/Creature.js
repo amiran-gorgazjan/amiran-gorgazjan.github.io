@@ -14,6 +14,10 @@ function fast_mod(n, m) {
     return n;
 }
 
+function isBlockedMove(grass, x, y, nextX, nextY) {
+    return grass[nextX][nextY] === null || (grass[x][nextY] === null && grass[nextX][y] === null);
+}
+
 function randomTerm(value) {
     return ;
 }
@@ -77,11 +81,12 @@ class Creature {
     }
 
     superStep(fields) {
-        const { ownIndex, ownField, eatField, grassField } = fields;
+        const { ownIndex, ownField, eatField } = fields;
         this.increasePointer();
 
         this.age += 1;
-        this.energy -= this.energy * this.bmr;
+        const metabolicLoss = this.energy * this.bmr;
+        this.energy -= metabolicLoss;
 
         if (this.energy <= this.minEnergy || this.age > this.maxAge) {
             return this.kill(this, ownIndex, ownField);
@@ -96,7 +101,6 @@ class Creature {
         }
 
         if (this.tryEatGrassAtCurrentPosition(eatField)) {
-            // this.poop(grassField);
             return;
         }
 
@@ -104,11 +108,7 @@ class Creature {
             return;
         }
 
-        // this.poop(grassField);
-
-        if (this.tryMove(ownField, eatField, grassField)) {
-            return;
-        }
+        this.tryMove(fields, metabolicLoss);
     }
 
     tryGiveBirth({ ownIndex, ownField, eatField, predatorField, predatorIndex, grassField, recordPredatorBirth }) {
@@ -198,7 +198,7 @@ class Creature {
         return true;
     }
 
-    tryMove(ownField, eatField, grassField) {
+    tryMove({ ownField, eatField, grassField, waste }, metabolicLoss) {
         const random = config.random[this.pointer];
 
         if (random > this.moveProbability) {
@@ -213,27 +213,34 @@ class Creature {
             return false;
         }
 
-        const pos = this.getFreePosition(ownField, eatField, grassField);
+        const isRabbit = this instanceof Rabbit;
+        const scent = waste?.foxScent;
+        const respondToScent = scent?.size && Math.random() < (isRabbit ? 0.6 : 0.15);
+        const pos = this.getFreePosition(ownField, eatField, grassField, null, respondToScent ? scent : null);
 
         // Don't move if there's no available grid spot to move to
         if (!pos) {
             return false;
         }
 
+        if (waste && Math.random() < 0.2) {
+            waste.deposit(this, isRabbit ? 'rabbit' : 'fox', metabolicLoss);
+        }
         this.moveTo(pos, ownField);
         this.energy -= moveEnergy;
 
         return true;
     }
 
-    getFreePosition(ownField, eatField, grassField, avoidField) {
+    getFreePosition(ownField, eatField, grassField, avoidField, scent) {
         const width = ownField.length;
         const height = ownField[0].length;
 
         const offsets = config.r1Offsets.length;
         const randomNum = config.random[this.pointer];
         const start = ~~(randomNum * offsets);
-        let lastFreePosition = false;
+        let bestPosition = false;
+        let bestScore = -Infinity;
 
         for (let i = 0; i < offsets; i += 1) {
             const index = fast_mod(start + i, offsets);
@@ -242,52 +249,32 @@ class Creature {
             const x = fast_mod(this.x + offset[0], width);
             const y = fast_mod(this.y + offset[1], height);
 
-            if (ownField[x][y] !== null || grassField[x][y] === null || avoidField?.[x][y]) {
+            if (ownField[x][y] !== null || avoidField?.[x][y] || isBlockedMove(grassField, this.x, this.y, x, y)) {
                 continue;
             }
 
-            const betweenBarriers = grassField[this.x][y] === null && grassField[x][this.y] === null;
-            if (betweenBarriers) {
-                continue;
+            const food = eatField[x][y];
+            const hasFood = typeof food === 'number'
+                ? food >= this.minEatEnergy
+                : food !== null && typeof food === 'object';
+            const mark = scent?.get(x + y * width);
+            let score = hasFood ? 2 : 0;
+            if (mark && this instanceof Rabbit) {
+                score -= 3 * mark.count;
+            } else if (!hasFood && mark?.owners?.some(id => id !== this.id)) {
+                score = 1;
             }
 
-            lastFreePosition = {x, y};
-            
-            // Move towards grass
-            if (
-                // Is grass
-                typeof eatField[x][y] === 'number' &&
-                // Is big enough grass
-                eatField[x][y] >= this.minEatEnergy
-            ) {
-                return {x, y};
+            if (score === 2) {
+                return { x, y };
             }
-
-            // Move towards creature
-            if (eatField[x][y] !== null && typeof eatField[x][y] === 'object') {
-                return {x, y};
+            if (score > bestScore || (score === bestScore && !hasFood)) {
+                bestScore = score;
+                bestPosition = { x, y };
             }
         }
 
-        return lastFreePosition;
-    }
-
-    poop(grassField) {
-        const amount = this.energy * 0.01;
-
-        if (this.energy - amount <= this.minEnergy) {
-            return false;
-        }
-
-        grassField[this.x][this.y] += amount;
-
-        if (grassField[this.x][this.y] > 1) {
-            grassField[this.x][this.y] = 1;
-        }
-
-        this.energy -= amount;
-
-        return true;
+        return bestPosition;
     }
 
     moveTo(pos, ownField) {
@@ -326,6 +313,7 @@ class Rabbit extends Creature {
             recordPredatorBirth: world.recordPredatorBirth,
 
             grassField: world.grass,
+            waste: world.waste,
         });
     }
 }
@@ -340,6 +328,7 @@ class Wolf extends Creature {
             eatField: world.rabbitField,
 
             grassField: world.grass,
+            waste: world.waste,
         };
 
         this.superStep(args);

@@ -24,6 +24,7 @@ const world = {
     height,
     tick: 0,
     grass: create2dArray(1, width, height),
+    waste: new WasteField(),
     rabbitField: create2dArray(null, width, height),
     rabbits: [],
     wolfField: create2dArray(null, width, height),
@@ -181,6 +182,7 @@ function step() {
     updateCreatures(world, 'rabbits');
     updateCreatures(world, 'wolves');
     removeCreatures(world, 'rabbits');
+    world.waste.advance(world.grass);
 
     if (world.tick % stats.sampleInterval === 0) {
         stats.measureWorldState(world);
@@ -236,6 +238,7 @@ canvasControls.on('edit.canvas', (cells, blocked) => {
         world.rabbits = world.rabbits.filter(isPresent);
         world.wolves = world.wolves.filter(isPresent);
     }
+    world.waste.terrainChanged(world.grass);
     renderControls();
     renderWorld();
 });
@@ -272,6 +275,7 @@ ui.mapSizeForm.addEventListener('submit', event => {
     world.wolfField = resizeField(world.wolfField, width, height, null);
     world.width = width;
     world.height = height;
+    world.waste.terrainChanged(world.grass);
     world.rabbits = world.rabbits.filter(isPresent);
     world.wolves = world.wolves.filter(isPresent);
     if (inspected && !inspected.animals.length && (inspected.x >= width || inspected.y >= height)) {
