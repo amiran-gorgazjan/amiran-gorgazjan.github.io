@@ -4,6 +4,7 @@ const traitDefinitions = {
     breedingCooldown: { label: 'Breeding cooldown', scale: 1, unit: 'ticks' },
     moveProbability: { label: 'Move probability', scale: 1, unit: '%', max: 100 },
     digestion: { label: 'Digestion specialization', scale: 100, max: 1 },
+    adjacentGrazingProbability: { label: 'Adjacent grazing probability', scale: 1, unit: '%', max: 100 },
     toughness: { label: 'Toughness', scale: 100, max: 1 },
     minEatEnergy: { label: 'Minimum digestible grass energy', scale: 1000 },
 };
@@ -16,7 +17,7 @@ const populationTraits = {
 
 function traitValue(animal, key) {
     if (key === 'breedingCooldown') return Math.round(animal.breedingCooldown);
-    if (key === 'moveProbability') return animal.moveProbability * 100;
+    if (traitDefinitions[key].unit === '%') return animal[key] * 100;
     return animal[key];
 }
 

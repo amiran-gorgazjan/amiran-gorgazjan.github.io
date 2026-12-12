@@ -105,7 +105,7 @@ class Creature {
             return;
         }
 
-        if (this.tryEatGrassAtCurrentPosition(fields)) {
+        if (this instanceof Rabbit && this.tryGraze(fields)) {
             return;
         }
 
@@ -161,26 +161,9 @@ class Creature {
         return false;
     }
 
-    tryEatGrassAtCurrentPosition({ eatField, toughness }) {
-        const grassEnergy = eatField[this.x][this.y];
-        if (typeof grassEnergy !== 'number') {
-            return false;
-        }
-        const match = this.foodMatch(toughness[this.x][this.y]);
-        if (grassEnergy * match < this.minEatEnergy) {
-            return false;
-        }
-
-        const bite = Math.min(grassEnergy, this.energy * 0.5);
-        this.energy += bite * this.grassEatEfficiency * match;
-        eatField[this.x][this.y] -= bite;
-        return true;
-    }
-
     tryCatchCreatureAtCurrentPosition({ ownField, eatField, eatIndex, grassField, toughness }) {
         const prey = eatField[this.x][this.y];
-        const canCatch = prey !== null && typeof prey === 'object' && prey.energy < this.energy;
-        if (!canCatch) {
+        if (!(prey instanceof Rabbit) || prey.energy >= this.energy || prey.isHidden(grassField, toughness)) {
             return false;
         }
 
@@ -258,7 +241,7 @@ class Creature {
             const food = eatField[x][y];
             const hasFood = typeof food === 'number'
                 ? food * this.foodMatch(toughness[x][y]) >= this.minEatEnergy
-                : food !== null && typeof food === 'object';
+                : food instanceof Rabbit && !food.isHidden(grassField, toughness);
             const mark = scent?.get(x + y * width);
             let score = hasFood ? 2 : 0;
             if (mark && this instanceof Rabbit) {
@@ -301,16 +284,59 @@ class Rabbit extends Creature {
         this.digestion = settings.evolve.value && parent
             ? mutateTrait(parent.digestion, settings.mutationRate / 4)
             : settings.genetics.Rabbit.digestion.value;
+        this.adjacentGrazingProbability = settings.evolve.value && parent
+            ? mutateTrait(parent.adjacentGrazingProbability)
+            : settings.genetics.Rabbit.adjacentGrazingProbability.value;
         this.ancestry = { parent: parent?.ancestry ?? null, lineageId: 0, streak: 0 };
         this.lineageId = parent?.lineageId ?? 0;
         this.canBirthPredator = true;
+        this.familiarity = 0;
     }
 
     foodMatch(toughness) {
         return 1 / (1 + ((toughness - this.digestion) / 0.25) ** 2);
     }
 
+    tryGraze(fields) {
+        if (this.adjacentGrazingProbability > 0 && Math.random() < this.adjacentGrazingProbability) {
+            const neighbor = this.getFreePosition(fields);
+            if (neighbor && this.eatGrass(fields, neighbor, 0.25)) {
+                return true;
+            }
+        }
+        return this.eatGrass(fields, this, 0.5);
+    }
+
+    eatGrass({ eatField, toughness }, { x, y }, limit) {
+        const grassEnergy = eatField[x][y];
+        const match = this.foodMatch(toughness[x][y]);
+        if (grassEnergy * match < this.minEatEnergy) {
+            return false;
+        }
+
+        const bite = Math.min(grassEnergy, this.energy * limit);
+        this.energy += bite * this.grassEatEfficiency * match;
+        eatField[x][y] -= bite;
+        return true;
+    }
+
+    concealment(grass, toughness) {
+        const shelter = grassShelter(grass[this.x][this.y], toughness[this.x][this.y]);
+        return 0.85 * shelter * this.familiarity;
+    }
+
+    isHidden(grass, toughness) {
+        const chance = this.concealment(grass, toughness);
+        return chance > 0 && Math.random() < chance;
+    }
+
+    moveTo(pos, ownField) {
+        super.moveTo(pos, ownField);
+        this.familiarity = 0;
+    }
+
     step(world) {
+        this.familiarity += 0.3 * (1 - this.familiarity);
         return this.superStep({
             ownIndex: world.rabbits,
             ownField: world.rabbitField,

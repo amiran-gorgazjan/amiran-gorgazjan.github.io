@@ -6,6 +6,11 @@ function grassCapacity(toughness, maxEnergy) {
     return maxEnergy * (0.25 + 0.75 * toughness);
 }
 
+function grassShelter(energy, toughness) {
+    const capacity = grassCapacity(toughness, settings.maxVegetationEnergy.value);
+    return toughness * Math.min(1, energy / capacity);
+}
+
 function seedGrass(grass, toughness, x, y, growthRate) {
     const start = Math.floor(Math.random() * config.r1Offsets.length);
     for (let i = 0; i < config.r1Offsets.length; i++) {

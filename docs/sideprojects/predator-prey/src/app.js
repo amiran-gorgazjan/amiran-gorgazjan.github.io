@@ -94,8 +94,9 @@ function renderInspection() {
     if (!inspected.animals.length) {
         const { x, y } = inspected;
         const energy = world.grass[x][y];
+        const toughness = world.toughness[x][y];
         ui.inspection.textContent = energy === null ? 'Barrier'
-            : `Vegetation energy ${numberFormat.format(energy)} · Toughness ${numberFormat.format(world.toughness[x][y])}`;
+            : `Vegetation energy ${numberFormat.format(energy)} · Toughness ${numberFormat.format(toughness)} · Shelter ${numberFormat.format(100 * grassShelter(energy, toughness))}%`;
         return;
     }
 
@@ -106,9 +107,11 @@ function renderInspection() {
             return `${label} died.`;
         }
         const family = animal.lineageId ? ` · Lineage ${animal.lineageId}` : '';
-        const diet = animal instanceof Rabbit ? ` · Digestion ${numberFormat.format(animal.digestion)}` : '';
+        const rabbitDetails = animal instanceof Rabbit
+            ? ` · Digestion ${numberFormat.format(animal.digestion)} · Adjacent grazing ${numberFormat.format(100 * animal.adjacentGrazingProbability)}% · Concealment ${numberFormat.format(100 * animal.concealment(world.grass, world.toughness))}%`
+            : '';
         const origin = animal.parentId === null ? 'Founder' : `Parent ${animal.parentId}`;
-        return `${label}${family} · ${origin}\nEnergy ${numberFormat.format(animal.energy)} · Offspring energy ${numberFormat.format(animal.energyGiven)} · Birth threshold ${numberFormat.format(animal.birthingEnergy)} · Breeding cooldown ${numberFormat.format(Math.round(animal.breedingCooldown))} ticks · Move chance ${numberFormat.format(animal.moveProbability * 100)}%${diet}`;
+        return `${label}${family} · ${origin}\nEnergy ${numberFormat.format(animal.energy)} · Offspring energy ${numberFormat.format(animal.energyGiven)} · Birth threshold ${numberFormat.format(animal.birthingEnergy)} · Breeding cooldown ${numberFormat.format(Math.round(animal.breedingCooldown))} ticks · Move chance ${numberFormat.format(animal.moveProbability * 100)}%${rabbitDetails}`;
     }).join('\n');
 }
 

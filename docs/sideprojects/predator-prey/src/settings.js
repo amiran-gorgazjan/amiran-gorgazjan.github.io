@@ -49,6 +49,11 @@ const settings = {
                 type: 'range',
                 min: 0, step: 0.01, max: 1, value: 0.5,
             },
+            adjacentGrazingProbability: {
+                label: 'Adjacent grazing probability',
+                type: 'range',
+                min: 0, step: 0.01, max: 1, value: 0.5,
+            },
             minEatEnergy: {
                 label: 'Minimum digestible grass energy',
                 path: 'genetics.Rabbit.minEatEnergy',
