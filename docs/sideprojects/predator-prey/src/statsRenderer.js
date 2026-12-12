@@ -26,7 +26,28 @@ function tickStep(span, count) {
     return ([1, 2, 5, 10].find(step => step * power >= target)) * power;
 }
 
-function chartLayout(canvas, frames, { min, max, step }) {
+function axisTicks({ min, max, step, logScale, binSize }) {
+    // Narrow log ranges may contain no powers of ten. Label intermediate values.
+    if (!logScale || max / min < 5) {
+        const first = logScale ? Math.ceil(min / step) * step : min;
+        const last = logScale ? Math.floor(max / step) * step : max;
+        const count = Math.round((last - first) / step);
+        return Array.from({ length: count + 1 }, (_, i) => first + i * step);
+    }
+
+    const ticks = [];
+    const multiples = max / min > 100 ? [1] : [1, 2, 5];
+    for (let power = Math.floor(Math.log10(min)); power <= Math.log10(max); power++) {
+        for (const multiple of multiples) {
+            const value = multiple * 10 ** power;
+            if (value >= Math.max(min, binSize) && value <= max) ticks.push(value);
+        }
+    }
+    return ticks;
+}
+
+function chartLayout(canvas, frames, axis) {
+    const { min, max, logScale } = axis;
     const { width, height } = canvas.getBoundingClientRect();
     const scale = window.devicePixelRatio || 1;
     const physicalWidth = Math.round(width * scale);
@@ -46,7 +67,10 @@ function chartLayout(canvas, frames, { min, max, step }) {
     const bottom = height - 33;
     const columnWidth = (right - left) / frames.length;
     const x = index => left + (index + 0.5) * columnWidth;
-    const y = value => bottom - (bottom - top) * (value - min) / (max - min);
+    const logSpan = logScale && Math.log(max / min);
+    const y = logScale
+        ? value => bottom - (bottom - top) * Math.log(Math.max(min, value) / min) / logSpan
+        : value => bottom - (bottom - top) * (value - min) / (max - min);
     ctx.fillStyle = '#a7b5ab';
     ctx.strokeStyle = '#36413c';
     ctx.lineWidth = 1;
@@ -54,9 +78,7 @@ function chartLayout(canvas, frames, { min, max, step }) {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'right';
 
-    const gridLines = Math.round((max - min) / step);
-    for (let i = 0; i <= gridLines; i++) {
-        const value = min + i * step;
+    for (const value of axisTicks(axis)) {
         ctx.beginPath();
         ctx.moveTo(left, y(value));
         ctx.lineTo(right, y(value));
@@ -89,7 +111,8 @@ const statsRenderer = {
     populationCanvas: document.querySelector('#population-history'),
 
     renderTraits(frames, population, trait, lineageId, cursor) {
-        const binSize = 1 / traitDefinitions[trait].scale;
+        const { scale, logScale, max: upperLimit = Infinity } = traitDefinitions[trait];
+        const binSize = 1 / scale;
         let smallest = Infinity;
         let largest = 0;
         let busiest = 0;
@@ -101,24 +124,26 @@ const statsRenderer = {
             }
         }
 
-        const upperLimit = traitDefinitions[trait].max ?? Infinity;
         const span = 12 * binSize;
         const minValue = busiest ? Math.max(0, Math.min(smallest - 2.5 * binSize, upperLimit - span)) : 0;
         const maxValue = busiest ? Math.max(largest + 2.5 * binSize, minValue + span) : Math.max(1, span);
         const step = tickStep(maxValue - minValue, 4);
         const layout = chartLayout(this.traitsCanvas, frames, {
-            min: Math.floor(minValue / step) * step,
-            max: Math.min(upperLimit, Math.ceil(maxValue / step) * step),
-            step,
+            // A positive energy can round to zero. Keep that bin at the lower edge.
+            min: logScale ? Math.max(binSize / 2, minValue) : Math.floor(minValue / step) * step,
+            max: logScale ? maxValue : Math.min(upperLimit, Math.ceil(maxValue / step) * step),
+            step, logScale, binSize,
         });
         const { ctx, x, y, bottom, left, columnWidth } = layout;
-        const binHeight = Math.max(1.5, Math.abs(y(binSize) - y(0)));
 
         ctx.fillStyle = { rabbits: rabbitColor, wolves: predatorColor, vegetation: '#8bdb74' }[population];
         for (const [i, frame] of frames.entries()) {
             for (const [bin, count] of frame.traits[population][trait]) {
                 ctx.globalAlpha = 0.15 + 0.8 * Math.sqrt(count / busiest);
-                ctx.fillRect(x(i) - columnWidth / 2, y(bin) - binHeight / 2, columnWidth + 0.15, binHeight);
+                const top = y(bin + binSize / 2);
+                const height = y(bin - binSize / 2) - top;
+                const binHeight = Math.max(1.5, height);
+                ctx.fillRect(x(i) - columnWidth / 2, top - (binHeight - height) / 2, columnWidth + 0.15, binHeight);
             }
         }
         ctx.globalAlpha = 1;
