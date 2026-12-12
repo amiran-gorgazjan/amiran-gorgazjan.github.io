@@ -77,7 +77,7 @@ class Creature {
     }
 
     superStep(fields) {
-        const { ownIndex, ownField, eatField, eatIndex, grassField } = fields;
+        const { ownIndex, ownField, eatField, grassField } = fields;
         this.increasePointer();
 
         this.age += 1;
@@ -100,8 +100,7 @@ class Creature {
             return;
         }
 
-        if (this.tryEatCreatureAtCurrentPosition(eatField, eatIndex)) {
-            // this.poop(grassField);
+        if (this.tryCatchCreatureAtCurrentPosition(fields)) {
             return;
         }
 
@@ -177,17 +176,26 @@ class Creature {
         return false;
     }
 
-    tryEatCreatureAtCurrentPosition(eatField, eatIndex) {
-        const creature = eatField[this.x][this.y];
-
-        if (creature !== null && typeof creature === 'object' && creature.energy < this.energy) {
-            this.energy += creature.energy;
-            this.kill(creature, eatIndex, eatField);
-
-            return true;
+    tryCatchCreatureAtCurrentPosition({ ownField, eatField, eatIndex, grassField }) {
+        const prey = eatField[this.x][this.y];
+        const canCatch = prey !== null && typeof prey === 'object' && prey.energy < this.energy;
+        if (!canCatch) {
+            return false;
         }
 
-        return false;
+        const speedAdvantage = prey.moveProbability - this.moveProbability;
+        const fleeChance = keep(0.35 + 0.6 * speedAdvantage).between(0.05, 0.95);
+        if (Math.random() < fleeChance) {
+            const exit = prey.getFreePosition(eatField, grassField, grassField, ownField);
+            if (exit) {
+                prey.moveTo(exit, eatField);
+                return true;
+            }
+        }
+
+        this.energy += prey.energy;
+        this.kill(prey, eatIndex, eatField);
+        return true;
     }
 
     tryMove(ownField, eatField, grassField) {
@@ -218,7 +226,7 @@ class Creature {
         return true;
     }
 
-    getFreePosition(ownField, eatField, grassField) {
+    getFreePosition(ownField, eatField, grassField, avoidField) {
         const width = ownField.length;
         const height = ownField[0].length;
 
@@ -234,7 +242,7 @@ class Creature {
             const x = fast_mod(this.x + offset[0], width);
             const y = fast_mod(this.y + offset[1], height);
 
-            if (ownField[x][y] !== null || grassField[x][y] === null) {
+            if (ownField[x][y] !== null || grassField[x][y] === null || avoidField?.[x][y]) {
                 continue;
             }
 

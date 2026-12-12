@@ -21,9 +21,14 @@ const terrainColors = Uint32Array.from({ length: 256 }, (_, tone) => {
     if (tone === barrierTone) {
         return packPixel(106, 112, 122);
     }
-    // Give low-energy grass more contrast against fully grazed cells.
-    const brightness = (tone / 254) ** 0.22;
-    return packPixel(19 + 55 * brightness, 27 + 149 * brightness, 24 + 14 * brightness);
+    // Keep sparse grass bright and shift denser growth toward yellow-green.
+    const fraction = tone / 254;
+    const brightness = fraction ** 0.22;
+    const yellowShift = Math.cbrt(fraction);
+    const red = 19 + (12 + 121 * yellowShift) * brightness;
+    const green = 27 + 149 * brightness;
+    const blue = 24 + (35 - 25 * yellowShift) * brightness;
+    return packPixel(red, green, blue);
 });
 
 class TerrainRenderer {
