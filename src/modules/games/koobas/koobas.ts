@@ -1,11 +1,11 @@
 import type { ExecParams } from '../../terminal'
 import { observeTerminalSize } from '../../terminal-size'
 import { loadAllSounds, playAudio } from './audio-player/audio-player'
-import { species, type Kind } from './entities'
-import { atMerchant, createRun, takeTurn, type Action, type Direction, type GameEvent } from './game'
+import type { Kind } from './entities'
+import { atMerchant, createRun, takeTurn, type Action, type DamageSource, type Direction, type GameEvent } from './game'
 import { inventoryPage, merchantPage } from './inventory'
-import { equipped, items } from './items'
-import { createView, creatureRows, logEntry } from './view'
+import { equipped, isShortcutKey, items, type ItemName } from './items'
+import { createView, creatureRows, logEntry, sourceName } from './view'
 import { createWindow, type WindowPage } from './window'
 
 const basics: [WindowPage, ...WindowPage[]] = [
@@ -13,9 +13,12 @@ const basics: [WindowPage, ...WindowPage[]] = [
         title: 'Controls',
         rows: [
             ['← ↑ ↓ →', 'Move or attack'],
-            ['.', 'Wait one turn'],
+            ['w', 'Wait one turn'],
+            ['l', 'Toggle lantern'],
             ['a', 'Eat an apple'],
             ['i', 'Inventory'],
+            ['Space', 'Select'],
+            ['1–5', 'Use / assign in inventory'],
             [',', 'Pick up'],
             ['t', 'Trade at S'],
             ['h', 'Toggle help'],
@@ -27,7 +30,7 @@ const basics: [WindowPage, ...WindowPage[]] = [
         rows: [
             ['☺', 'You. Each step takes a turn.'],
             ['→', 'Creatures move when you act. Step into one to attack.'],
-            ['↑', 'Find the stairs to climb to the next cave.'],
+            ['↑', 'Climb five floors to the surface.'],
         ],
     },
 ]
@@ -43,10 +46,13 @@ function directionForKey(key: string): Direction | undefined {
 
 function actionForKey(key: string): Action | undefined {
     switch (key) {
+        case 'l':
+        case 'L': return 'lantern'
         case ',': return 'take'
         case 'a':
         case 'A': return 'eat'
-        case '.': return 'wait'
+        case 'w':
+        case 'W': return 'wait'
         default: return directionForKey(key)
     }
 }
@@ -54,11 +60,14 @@ function actionForKey(key: string): Action | undefined {
 function soundForTurn(events: GameEvent[], shake: ExecParams['shake']) {
     switch (events[0].type) {
         case 'step': playAudio('step'); break
-        case 'attack':
-        case 'kill': playAudio('punch1'); shake(); break
         case 'ascend': playAudio('ascend'); break
         case 'eat': playAudio('apple-bite-1'); break
     }
+    if (events.some(e => e.type === 'slam' || e.type === 'attack' || e.type === 'kill')) {
+        playAudio('punch1')
+        shake()
+    }
+    if (events.at(-1)?.type === 'victory') playAudio('ascend')
     if (events.at(-1)?.type === 'death') playAudio('player-death')
 }
 
@@ -79,7 +88,7 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
     let columns = 0
     let rows = 0
     const log: string[] = []
-    let aiming = false
+    let aiming: 'inventory' | 'shortcut' | undefined
 
     function render() {
         if (columns && rows) optimisedDangerousLinePrint(view(run, aiming ? [...log, 'Stone  ← ↑ ↓ →   Esc'] : log, columns, rows))
@@ -132,9 +141,9 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
             render()
         }
 
-        function showDeath(source: Kind | 'poison') {
-            summary = createWindow(terminalEl, 'Death', [{
-                title: source === 'poison' ? 'Poison' : species[source].name,
+        function showSummary(source?: DamageSource) {
+            summary = createWindow(terminalEl, source ? 'Death' : 'Victory', [{
+                title: source ? sourceName(source) : 'Surface',
                 rows: [
                     ['Floor', String(run.floor)],
                     ['Turns', String(run.turn)],
@@ -151,13 +160,17 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
             summary.toggle()
         }
 
+        function useItem(item: ItemName) {
+            if (item !== 'stone') return commit({ type: 'use', item })
+            if (!run.player.inventory.stone) return
+            aiming = menu?.open ? 'inventory' : 'shortcut'
+            if (menu?.open) menu.toggle()
+            render()
+        }
+
         function openMenu(trade: boolean) {
             closeMenu()
-            const page = trade ? merchantPage(run, commit) : inventoryPage(run, commit, () => {
-                closeMenu()
-                aiming = true
-                render()
-            })
+            const page = trade ? merchantPage(run, commit) : inventoryPage(run, commit, useItem, render)
             menu = createWindow(terminalEl, trade ? 'Merchant' : 'Inventory', [page])
             menu.toggle()
         }
@@ -166,8 +179,9 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
             const cave = run.cave
             const events = takeTurn(run, action)
             if (!events.length) return
-            closeMenu()
-            aiming = false
+            const keepInventory = aiming === 'inventory' ||
+                (menu?.open && typeof action === 'object' && action.type === 'use')
+            aiming = undefined
 
             const entry = logEntry(events, run)
             if (run.cave !== cave) view = createView(run.cave, encountered)
@@ -178,8 +192,14 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
             render()
             soundForTurn(events, shake)
             const last = events.at(-1)
-            if (last?.type === 'death') showDeath(last.source)
-            else if (events[0].type === 'step' && atMerchant(run)) openMenu(true)
+            if (keepInventory && last?.type !== 'death') {
+                menu?.refresh(inventoryPage(run, commit, useItem, render))
+            } else {
+                closeMenu()
+                if (last?.type === 'death') showSummary(last.source)
+                else if (last?.type === 'victory') showSummary()
+                else if (events[0].type === 'step' && atMerchant(run)) openMenu(true)
+            }
         }
 
         function handleKey(event: KeyboardEvent) {
@@ -191,12 +211,17 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
             }
             if (summary || event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return
             const key = event.key.toLowerCase()
+            if (event.repeat && (key === 'l' || run.monsters.some(m => m.warning.length))) {
+                event.preventDefault()
+                return
+            }
             if (aiming) {
                 event.preventDefault()
                 const direction = directionForKey(event.key)
                 if (direction) commit({ type: 'throw', direction })
                 if (key === 'escape' || key === 'i') {
-                    aiming = false
+                    if (aiming === 'inventory') menu?.refresh(inventoryPage(run, commit, useItem, render))
+                    aiming = undefined
                     render()
                 }
                 return
@@ -211,6 +236,12 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
                 return
             }
             if (help.open) return
+            if (isShortcutKey(key)) {
+                event.preventDefault()
+                const item = run.player.shortcuts[key]
+                if (item && !event.repeat) useItem(item)
+                return
+            }
             if (key === 'i' || (key === 't' && atMerchant(run))) {
                 event.preventDefault()
                 if (!event.repeat) openMenu(key === 't')

@@ -1,12 +1,12 @@
 import { type Layer, getValueAt } from './layers'
 import { CAVE } from './enums'
-import { itemNames, type ItemName, type Weapon, type Armour, type Relic } from './items'
+import { itemNames, type ItemName, type Weapon, type Armour, type Relic, type Shortcuts } from './items'
 
-export type Inventory = Record<ItemName | 'gold-coin', number>
+export type Inventory = Record<ItemName, number>
 export type Position = { x: number, y: number }
 
 function emptyInventory() {
-    return Object.fromEntries([...itemNames, 'gold-coin'].map(key => [key, 0])) as Inventory
+    return Object.fromEntries(itemNames.map(key => [key, 0])) as Inventory
 }
 
 export function createPlayer() {
@@ -21,8 +21,11 @@ export function createPlayer() {
         armourHits: 0,
         fangKills: 0,
         oil: 0,
+        lantern: true,
         visibility: 8,
+        packSize: 7,
         inventory: emptyInventory(),
+        shortcuts: {} as Shortcuts,
         poison: 0,
         webbed: false,
     }
@@ -35,6 +38,7 @@ export const species = {
     bat: { name: 'Bat', glyph: 'b', health: 2, visibility: 8 },
     spider: { name: 'Spider', glyph: 's', health: 2, visibility: 6 },
     goblin: { name: 'Goblin', glyph: 'g', health: 2, visibility: 7 },
+    golem: { name: 'Golem', glyph: 'G', health: 12, visibility: 10 },
 }
 export type Kind = keyof typeof species
 
@@ -44,7 +48,8 @@ export function createMonster(random: () => number, kind: Kind) {
     inventory['gold-coin'] = 1 + Math.floor(random() * 4)
     inventory.apple = random() < (kind === 'rat' ? 0.1 : 0.35) ? 1 : 0
     return {
-        kind, health, maxHealth: health, visibility, inventory, damage: 1,
+        kind, health, maxHealth: health, visibility, inventory, damage: kind === 'golem' ? 3 : 1,
+        warning: [] as number[],
         position: { x: 0, y: 0 },
         lastSeen: undefined as Position | undefined,
         fleeing: 0,
@@ -66,10 +71,10 @@ export function distance(a: Position, b: Position) {
     return Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
 }
 
-export function canEntitySeeTarget(entity: Entity, target: Entity, layer: Layer) {
+export function canEntitySeeTarget(entity: Entity, target: Entity, layer: Layer, range = entity.visibility) {
     const dx = target.position.x - entity.position.x
     const dy = target.position.y - entity.position.y
-    if (dx * dx + dy * dy > entity.visibility ** 2) return false
+    if (dx * dx + dy * dy > range ** 2) return false
 
     // Trace between tile centres, in the same coordinate system as the lantern.
     const steps = 10 * Math.max(Math.abs(dx), Math.abs(dy))
@@ -79,4 +84,9 @@ export function canEntitySeeTarget(entity: Entity, target: Entity, layer: Layer)
         if (getValueAt(layer, x, y) !== CAVE) return false
     }
     return true
+}
+
+export function seesPlayer(monster: Monster, player: Player, layer: Layer) {
+    const range = player.lantern || monster.kind === 'bat' ? monster.visibility : Math.min(2, monster.visibility)
+    return canEntitySeeTarget(monster, player, layer, range)
 }

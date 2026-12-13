@@ -5,11 +5,16 @@ export type WindowPage = {
 }
 
 export type WindowEntry = {
+    id: string
     label: string
     value: string
-    detail: string
+    detail: WindowDetail[]
+    note?: string
     actions: WindowAction[]
+    onKey?: (key: string) => boolean
 }
+
+export type WindowDetail = { text: string, tone?: 'gain' | 'loss' }
 
 export type WindowAction = { key: string, label: string, run: () => void, disabled?: boolean }
 
@@ -57,7 +62,15 @@ export function createWindow(
         const entries = pages[index].menu ?? []
         selected = row
         const entry = entries[row]
-        detail.textContent = entry?.detail ?? ''
+        detail.replaceChildren()
+        entry?.detail.forEach(({ text, tone }, i) => {
+            if (i) detail.append(' · ')
+            const span = document.createElement('span')
+            span.textContent = text
+            if (tone) span.className = tone
+            detail.append(span)
+        })
+        if (entry?.note) detail.append(detail.childNodes.length ? '\n' : '', entry.note)
         for (const [i, button] of menu.querySelectorAll('button').entries()) {
             button.tabIndex = i === row ? 0 : -1
             button.setAttribute('aria-pressed', String(i === row))
@@ -69,7 +82,7 @@ export function createWindow(
         if (fixed.length) fixed[0].autofocus = !entry
     }
 
-    function showPage(page: number) {
+    function showPage(page: number, row = 0) {
         index = Math.max(0, Math.min(page, pages.length - 1))
         const { title: subtitle, rows } = pages[index]
         dialog.querySelector('strong')!.textContent = `${title} / ${subtitle}`
@@ -86,7 +99,7 @@ export function createWindow(
         pages[index].menu?.forEach(({ label, value }, i) => {
             const button = document.createElement('button')
             button.type = 'button'
-            button.autofocus = i === 0
+            button.autofocus = i === row
             const suffix = document.createElement('span')
             suffix.textContent = value
             button.append(label, suffix)
@@ -95,7 +108,7 @@ export function createWindow(
             }
             menu.append(button)
         })
-        select(0)
+        select(row)
         previous.hidden = next.hidden = pages.length === 1
         const focused = document.activeElement
         previous.disabled = index === 0
@@ -134,11 +147,16 @@ export function createWindow(
         if (!dialog.open) observer.disconnect()
     }
     dialog.onkeydown = event => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return
-        if (event.key === 'Enter' && nav.contains(event.target as Node)) return
+        if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+        if (event.key === ' ' && nav.contains(event.target as Node)) return
+        const entries = pages[index].menu
         const choice = [...commands, ...choices].find(item => item.key.toLowerCase() === event.key.toLowerCase())
         if (choice) {
             if (!event.repeat && !choice.disabled) choice.run()
+        } else if (!event.repeat && entries?.[selected]?.onKey?.(event.key)) {
+            menu.querySelectorAll('span').forEach((suffix, i) => {
+                suffix.textContent = entries[i].value
+            })
         } else if (menu.childElementCount && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
             const count = menu.childElementCount
             const row = (selected + (event.key === 'ArrowUp' ? -1 : 1) + count) % count
@@ -151,16 +169,31 @@ export function createWindow(
         event.stopPropagation()
     }
 
+    function open() {
+        dialog.showModal()
+        position()
+        dialog.scrollTop = 0
+        observer.observe(board)
+        observer.observe(terminal)
+    }
+
     return {
         get open() { return dialog.open },
         toggle() {
             if (dialog.open) return dialog.close()
             showPage(0)
-            dialog.showModal()
-            position()
-            dialog.scrollTop = 0
-            observer.observe(board)
-            observer.observe(terminal)
+            open()
+        },
+        refresh(page: WindowPage) {
+            const id = pages[index].menu?.[selected]?.id
+            const entries = page.menu ?? []
+            const match = entries.findIndex(entry => entry.id === id)
+            const row = match >= 0 ? match : Math.max(0, Math.min(selected, entries.length - 1))
+            pages[index] = page
+            showPage(index, row)
+            if (!dialog.open) open()
+            const target = menu.querySelector<HTMLButtonElement>('[aria-pressed=true]') ?? fixed[0]
+            target?.focus()
         },
         destroy() {
             observer.disconnect()

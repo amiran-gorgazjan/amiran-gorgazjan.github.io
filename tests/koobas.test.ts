@@ -5,7 +5,8 @@ import { createRun, takeTurn } from '../src/modules/games/koobas/game'
 import { createCaveLayer, createMonsters, floorRandom, type Cave } from '../src/modules/games/koobas/procedural'
 import { itemNames, items, pack, sight, type ItemName } from '../src/modules/games/koobas/items'
 import { inventoryPage, merchantPage } from '../src/modules/games/koobas/inventory'
-import { placeLoot } from '../src/modules/games/koobas/loot'
+import { createFloor } from '../src/modules/games/koobas/world'
+import { walk } from '../src/modules/games/koobas/paths'
 import { createView, creatureRows, logEntry } from '../src/modules/games/koobas/view'
 
 const index = (p: Position) => p.y * WIDTH + p.x
@@ -141,16 +142,31 @@ test('the opening frame keeps the help shortcut in the header and the player in 
         expect(lines.length).toBeLessThanOrEqual(rows)
         expect(lines.every(line => line.length <= columns)).toBe(true)
         expect(lines.join('').match(/☺/g)).toHaveLength(1)
-        const header = lines.slice(0, columns === 80 ? 1 : 2).join(' ')
+        const headerRows = 2
+        const header = lines.slice(0, headerRows).join(' ')
         expect(header).toContain(columns >= 28 ? '[h] Help' : '[h]')
+        expect(header).not.toMatch(/Apples|Gold|\$/)
+        if (columns >= 40) expect(lines[1]).toMatch(/\[1\] ·.*\[5\] ·/)
         expect(header).not.toContain('Move or attack')
         expect(header).not.toContain('Seed')
         expect(header).not.toContain('4294967295')
-        const map = lines.slice(columns === 80 ? 1 : 2).join('')
+        const map = lines.slice(headerRows).join('')
         expect(map.replaceAll('r', '')).not.toMatch(/[a-z]/i)
     }
     expect(logEntry([{ type: 'step' }], run)).toBe('')
     expect(logEntry([{ type: 'wait' }], run)).toBe('')
+})
+
+test('only HP changes colour at 3 and 6, even with a reduced health cap', () => {
+    const run = createRun(1337)
+    const view = createView(run.cave)
+    for (const health of [0, 2, 3, 5, 6, 10]) {
+        run.player.health = health
+        run.player.maxHealth = health <= 5 ? 5 : 10
+        const color = health <= 2 ? '#f65' : health <= 5 ? '#ff0' : '#9e9'
+        const line = view(run, [], 80, 27)[0]
+        expect(line).toContain(`<span style="color: ${color}">HP ${health}/${run.player.maxHealth}</span>    Floor`)
+    }
 })
 
 test('deeper encounters add rat packs, bats, spiders and goblins at safe, distinct positions', () => {
@@ -355,12 +371,12 @@ test('creature entries reveal only sightings and survive changing floors', () =>
     const unknown: [string, string] = ['?', 'Unencountered creature']
     run.player.visibility = 1
     view(run, [], 80, 27)
-    expect(creatureRows(encountered)).toEqual(Array(5).fill(unknown))
+    expect(creatureRows(encountered)).toEqual(Array(6).fill(unknown))
     run.player.visibility = 8
     view(run, [], 4, 8)
     expect(encountered.size).toBe(0)
     view(run, [], 80, 27)
-    expect(creatureRows(encountered)).toEqual([unknown, unknown, unknown, ['s', 'Spider'], unknown])
+    expect(creatureRows(encountered)).toEqual([unknown, unknown, unknown, ['s', 'Spider'], unknown, unknown])
     run.monsters = []
     run.player.position.x = 4
     takeTurn(run, 'right')
@@ -371,43 +387,60 @@ test('creature entries reveal only sightings and survive changing floors', () =>
 test('loot, merchants and locked chests use distinct reachable tiles with a key before the chest', () => {
     const found = new Set<ItemName>()
     for (let seed = 1; seed <= 250; seed++) {
-        for (const floor of [1, 2, 3, 4]) {
-            const random = floorRandom(seed, floor)
-            const cave = createCaveLayer(random)
-            const monsters = createMonsters(cave, floor, random)
-            const { ground, merchant, chest } = placeLoot(cave, monsters, floor, seed, random)
+        for (const floor of [1, 2, 3, 4, 5]) {
+            const { cave, monsters, ground, merchant, chest, traps } = createFloor(seed, floor)
             const steps = walkingDistances(cave)
-            const reserved = new Set([index(cave.start), index(cave.end), ...monsters.map(m => index(m.position))])
+            expect(steps[index(cave.end)]).toBeGreaterThanOrEqual(30)
+            const reserved = new Set([index(cave.start), index(cave.end)])
             const check = (tile: number) => {
                 expect(steps[tile]).toBeGreaterThan(0)
                 expect(reserved.has(tile)).toBe(false)
                 reserved.add(tile)
             }
-            for (const [tile, id] of ground) {
+            for (const m of monsters) {
+                check(index(m.position))
+                expect(distance(m.position, cave.start)).toBeGreaterThanOrEqual(10)
+            }
+            for (const tile of traps) check(tile)
+            if (floor === 4) {
+                expect(traps.size).toBe(2)
+                const detour = walk(cave.layer, cave.start, { blocked: traps }).distances
+                expect(detour[index(cave.end)]).toBeGreaterThan(steps[index(cave.end)])
+            }
+            if (floor === 5) expect(monsters.map(m => m.kind)).toEqual(['golem'])
+            for (const [tile, { item: id }] of ground) {
                 check(tile)
                 found.add(id)
             }
             expect([...ground.keys()].some(t => steps[t] <= 2)).toBe(true)
             if (floor === 2) {
-                const weapons = [...ground.values()].filter(id => items[id].kind === 'weapon')
+                const weapons = [...ground.values()].map(stack => stack.item).filter(id => items[id].kind === 'weapon')
                 expect(new Set(weapons).size).toBe(2)
+                const rats = monsters.filter(m => m.kind === 'rat')
+                expect(rats.some(a => rats.some(b => distance(a.position, b.position) === 1))).toBe(true)
             }
             expect(!!merchant).toBe(floor === 3)
             if (merchant) {
                 check(merchant.tile)
                 expect(steps[merchant.tile]).toBeLessThan(10)
                 expect(new Set(merchant.stock).size).toBe(merchant.stock.length)
+                expect(merchant.stock).toContain('backpack')
             }
-            expect(!!chest).toBe(floor >= 3)
+            expect(!!chest).toBe(floor === 3 || floor === 4)
             if (chest) {
                 check(chest.tile)
-                const key = [...ground].find(([, id]) => id === 'key')![0]
+                if (floor === 3) {
+                    const guard = monsters.some(m => m.kind === 'beast' &&
+                        [2, WIDTH * 2].includes(Math.abs(index(m.position) - chest.tile)))
+                    expect(guard).toBe(true)
+                }
+                const key = [...ground].find(([, stack]) => stack.item === 'key')![0]
                 expect(steps[key]).toBeLessThan(steps[chest.tile])
                 found.add(chest.relic)
             }
         }
     }
-    expect(found).toEqual(new Set(itemNames))
+    expect(found).toEqual(new Set(itemNames.filter(id => id !== 'gold-coin')))
 })
 
 function emptyCorridor() {
@@ -416,30 +449,149 @@ function emptyCorridor() {
     return run
 }
 
+test('inventory shortcuts move, replace and toggle without using an item or taking a turn', () => {
+    const run = emptyCorridor()
+    Object.assign(run.player.inventory, { apple: 2, oil: 1, key: 1, sword: 1, leather: 1, fang: 1 })
+    const unexpected = () => { throw new Error('Unexpected action') }
+    let renders = 0
+    const entries = inventoryPage(run, unexpected, unexpected, () => renders++).menu!
+    const [apple, oil, ...others] = entries
+    expect(apple.actions[0].disabled).toBe(true)
+    expect(apple.onKey?.('1')).toBe(true)
+    expect(apple.value).toBe('[1] ×2')
+    for (const entry of others) expect(entry.onKey?.('1')).toBe(false)
+    for (const key of ['0', '6', 'a']) expect(oil.onKey?.(key)).toBe(false)
+    expect(run.player.shortcuts).toEqual({ 1: 'apple' })
+    apple.onKey?.('5')
+    expect(run.player.shortcuts).toEqual({ 5: 'apple' })
+    oil.onKey?.('5')
+    expect(apple.value).toBe('×2')
+    expect(oil.value).toBe('[5]')
+    oil.onKey?.('5')
+    expect(run.player.shortcuts).toEqual({})
+    expect(renders).toBe(4)
+    expect(run.turn).toBe(0)
+    expect(run.player.inventory.apple).toBe(2)
+})
+
+test('all five slots track stock, fit the HUD and persist across floors within one run', () => {
+    const run = emptyCorridor()
+    Object.assign(run.player.inventory, { apple: 1, 'health-potion': 1, antidote: 1, oil: 1, stone: 12 })
+    const menu = inventoryPage(run, () => {}, () => {}, () => {}).menu!
+    menu.forEach((entry, i) => entry.onKey?.(String(i + 1)))
+    const view = createView(run.cave)
+    const bar = () => view(run, [], 80, 12)[1]
+    expect(bar()).toMatch(/\[1\] Apple ×1.*\[2\] Potion ×1.*\[3\] Antidote ×1.*\[4\] Oil ×1.*\[5\] Stone ×12/)
+    for (const width of [12, 28, 40, 65, 80]) {
+        const lines = view(run, [], width, 10)
+        expect(lines.every(line => line.replace(/<[^>]*>/g, '').length <= width)).toBe(true)
+    }
+    takeTurn(run, { type: 'use', item: run.player.shortcuts[4]! })
+    expect(bar()).toContain('[4] Oil ×0')
+    expect(takeTurn(run, { type: 'use', item: run.player.shortcuts[4]! })).toEqual([])
+    run.ground.set(WIDTH + 2, { item: 'oil', count: 1 })
+    takeTurn(run, 'right')
+    expect(bar()).toContain('[4] Oil ×1')
+    for (let i = 0; i < 3; i++) takeTurn(run, 'right')
+    expect(run.floor).toBe(2)
+    expect(run.player.shortcuts[4]).toBe('oil')
+    expect(createRun(run.seed).player.shortcuts).toEqual({})
+})
+
+test('gold and stone stack as resources, but only stones can be assigned and used', () => {
+    const run = emptyCorridor()
+    const { player } = run
+    Object.assign(player.inventory, { 'gold-coin': 5, stone: 1 })
+    const page = inventoryPage(run, () => {}, () => {}, () => {})
+    expect(page.title).toBe('Pack 2/7')
+    const [stone, gold] = page.menu!
+    expect(items.stone.kind).toBe('resource')
+    expect(items['gold-coin'].kind).toBe('resource')
+    expect(stone.value).toBe('×1')
+    expect(stone.onKey?.('1')).toBe(true)
+    expect(gold.label).toBe('$ Gold')
+    expect(gold.value).toBe('×5')
+    expect(gold.onKey?.('1')).toBe(false)
+    expect(gold.actions.map(action => action.key)).toEqual(['d'])
+    expect(takeTurn(run, { type: 'use', item: 'gold-coin' })).toEqual([])
+    expect(player.shortcuts[1]).toBe('stone')
+    takeTurn(run, { type: 'drop', item: 'gold-coin' })
+    expect(player.inventory['gold-coin']).toBe(4)
+    takeTurn(run, 'take')
+    expect(player.inventory['gold-coin']).toBe(5)
+})
+
+test('a full pack leaves the entire coin stack for later without overwriting another find', () => {
+    const run = corridor('rat')
+    const { player } = run
+    Object.assign(player.inventory, { sword: 1, dagger: 1, spear: 1, key: 1, stone: 1, oil: 1, apple: 1 })
+    run.monsters[0].inventory['gold-coin'] = 4
+    run.ground.set(WIDTH + 2, { item: 'hammer', count: 1 })
+    const events = takeTurn(run, 'right')
+    expect(events[0]).toMatchObject({ type: 'kill', gold: 0 })
+    expect(logEntry(events, run)).not.toContain('+0 gold')
+    expect(pack(player)).toHaveLength(7)
+    expect(run.ground.get(WIDTH + 2)?.item).toBe('hammer')
+    expect(run.ground.get(WIDTH + 3)).toEqual({ item: 'gold-coin', count: 4 })
+    takeTurn(run, 'right')
+    takeTurn(run, { type: 'use', item: 'oil' })
+    expect(logEntry(takeTurn(run, 'right'), run)).toBe('+4 gold')
+    expect(player.inventory['gold-coin']).toBe(4)
+    expect(pack(player)).toHaveLength(7)
+})
+
+test('equipment comparisons distinguish unchanged stats, gains, losses and penalties', () => {
+    const run = emptyCorridor()
+    const { player } = run
+    player.weapon = 'hammer'
+    player.armour = 'leather'
+    Object.assign(player.inventory, { dagger: 1, sword: 1, heavy: 1, heart: 1 })
+    const preview = (item: ItemName) => inventoryPage(run, () => {}, () => {}, () => {}).menu!
+        .find(entry => entry.id === item)!.detail
+    expect(preview('dagger')).toEqual([
+        { text: 'ATK 1' }, { text: '+2 Unaware', tone: 'gain' }, { text: 'Knockback 50%', tone: 'loss' },
+    ])
+    expect(preview('hammer')).toEqual([{ text: 'ATK 1' }, { text: 'Knockback 50%' }])
+    expect(preview('sword')[0]).toEqual({ text: 'ATK 2', tone: 'gain' })
+    expect(preview('heavy')).toEqual([
+        { text: 'Block 1 in 2', tone: 'gain' }, { text: 'Sight -2', tone: 'loss' },
+    ])
+    expect(preview('heart')).toEqual([
+        { text: 'ATK ×2', tone: 'gain' }, { text: 'Max HP ÷2', tone: 'loss' },
+    ])
+    takeTurn(run, { type: 'use', item: 'heavy' })
+    takeTurn(run, { type: 'use', item: 'sword' })
+    expect(preview('leather')).toEqual([
+        { text: 'Block 1 in 3', tone: 'loss' }, { text: 'Sight 0', tone: 'gain' },
+    ])
+    expect(preview('dagger')[0]).toEqual({ text: 'ATK 1', tone: 'loss' })
+})
+
 test('full packs accept stacks, leave other finds and swap equipment without losing an item', () => {
     const run = emptyCorridor()
     const { player } = run
-    Object.assign(player.inventory, { dagger: 1, spear: 1, apple: 1, key: 1, stone: 1, oil: 1 })
+    Object.assign(player.inventory, { dagger: 1, spear: 1, apple: 1, key: 1, stone: 1, oil: 1, 'gold-coin': 5 })
     player.weapon = 'hammer'
-    run.ground.set(WIDTH + 2, 'apple')
-    run.ground.set(WIDTH + 3, 'sword')
+    run.ground.set(WIDTH + 2, { item: 'apple', count: 1 })
+    run.ground.set(WIDTH + 3, { item: 'sword', count: 1 })
     takeTurn(run, 'right')
     expect(player.inventory.apple).toBe(2)
     expect(takeTurn(run, 'right').at(-1)).toMatchObject({ type: 'left', reason: 'Pack full' })
     expect(takeTurn(run, 'take')).toEqual([])
     expect(takeTurn(run, { type: 'drop', item: 'key' })).toEqual([])
     expect(takeTurn(run, { type: 'use', item: 'hammer' })).toEqual([])
-    const preview = inventoryPage(run, () => {}, () => {}).menu?.find(entry => entry.label.includes('Spear'))
-    expect(preview?.detail).toContain('Hammer')
-    expect(preview?.detail).toContain('Reach 2')
+    const preview = inventoryPage(run, () => {}, () => {}, () => {}).menu?.find(entry => entry.label.includes('Spear'))
+    expect(preview?.detail).toEqual([
+        { text: 'ATK 1' }, { text: 'Reach 2', tone: 'gain' }, { text: 'Knockback 50%', tone: 'loss' },
+    ])
     expect(run.turn).toBe(2)
     takeTurn(run, { type: 'use', item: 'spear' })
     expect(player.inventory.hammer).toBe(1)
     expect(run.player.weapon).toBe('spear')
-    expect(pack(player)).toHaveLength(6)
+    expect(pack(player)).toHaveLength(7)
     takeTurn(run, 'left')
     takeTurn(run, { type: 'drop', item: 'key' })
-    expect(run.ground.get(WIDTH + 2)).toBe('key')
+    expect(run.ground.get(WIDTH + 2)).toEqual({ item: 'key', count: 1 })
     takeTurn(run, 'right')
     expect(player.inventory.sword).toBe(1)
     expect(run.ground.has(WIDTH + 3)).toBe(false)
@@ -447,7 +599,7 @@ test('full packs accept stacks, leave other finds and swap equipment without los
     takeTurn(run, 'right')
     expect(run.floor).toBe(2)
     expect(run.player.weapon).toBe('spear')
-    expect(pack(run.player)).toHaveLength(6)
+    expect(pack(run.player)).toHaveLength(7)
     expect(createRun(run.seed).player.weapon).toBeUndefined()
 })
 
@@ -473,24 +625,102 @@ test('potions, antidote and oil only take effect on committed turns', () => {
     expect(run.turn).toBe(33)
 })
 
-test('a stone pulls a pursuer away and opens a dagger ambush', () => {
+test('apples and potions stay usable until the current HP cap and return after a slam', () => {
+    for (const heart of [false, true]) {
+        const run = emptyCorridor()
+        const { player } = run
+        Object.assign(player.inventory, { apple: 3, 'health-potion': 2 })
+        if (heart) {
+            player.inventory.heart = 1
+            takeTurn(run, { type: 'use', item: 'heart' })
+        }
+        const healing = () => inventoryPage(run, () => {}, () => {}, () => {}).menu!.slice(0, 2)
+        player.health = player.maxHealth - 4
+        takeTurn(run, 'eat')
+        expect(healing().every(entry => !entry.actions[0].disabled)).toBe(true)
+        const golem = createMonster(() => 0.5, 'golem')
+        golem.position = { x: 3, y: 1 }
+        run.monsters.push(golem)
+        takeTurn(run, { type: 'use', item: 'apple' })
+        for (const entry of healing()) {
+            expect(entry.actions[0].disabled).toBe(true)
+            expect(entry.note).toBe(heart ? 'Full HP 5/5 · Glass Heart' : 'Full HP 10/10')
+        }
+        expect(takeTurn(run, 'eat')).toEqual([])
+        expect(takeTurn(run, { type: 'use', item: 'health-potion' })).toEqual([])
+        expect(takeTurn(run, 'wait').at(-1)?.type).toBe('hit')
+        expect(healing().every(entry => !entry.actions[0].disabled && !entry.note)).toBe(true)
+        expect(takeTurn(run, { type: 'use', item: 'health-potion' })[0]).toEqual({ type: 'drink', healed: 3 })
+        expect(player.health).toBe(player.maxHealth)
+    }
+})
+
+test('a missed stone distracts a nearby pursuer and opens a dagger ambush', () => {
     const run = corridor()
     run.player.inventory.stone = 1
     run.player.weapon = 'dagger'
     const beast = run.monsters[0]
-    takeTurn(run, 'wait')
+    run.cave.layer[2 * WIDTH + 2] = CAVE
+    beast.position.y = 2
+    beast.lastSeen = { ...run.player.position }
     expect(takeTurn(run, { type: 'throw', direction: 'left' })).toEqual([])
     expect(run.player.inventory.stone).toBe(1)
-    expect(takeTurn(run, { type: 'throw', direction: 'right' })[0]).toMatchObject({ target: 'beast' })
-    expect(beast.position.x).toBe(3)
+    expect(takeTurn(run, { type: 'throw', direction: 'right' })[0]).toEqual({ type: 'throw', target: 'beast' })
+    expect(beast.position).toEqual({ x: 2, y: 1 })
+    expect(beast.distracted).toBe(2)
     expect(run.player.inventory.stone).toBe(0)
-    takeTurn(run, 'right')
-    takeTurn(run, 'right')
     expect(takeTurn(run, 'right')[0].type).toBe('kill')
     const alerted = corridor()
     alerted.player.weapon = 'dagger'
     takeTurn(alerted, 'wait')
     expect(takeTurn(alerted, 'right')[0]).toMatchObject({ type: 'attack', damage: 1 })
+})
+
+test('direct stone hits stop at the first creature, break distraction and deal exactly one damage', () => {
+    const run = corridor()
+    const beast = run.monsters[0]
+    beast.position.x = 3
+    beast.distracted = 2
+    const rat = createMonster(() => 0.5, 'rat')
+    rat.position = { x: 4, y: 1 }
+    run.monsters.push(rat)
+    run.player.relics.push('heart')
+    run.player.weapon = 'hammer'
+    run.player.inventory.stone = 1
+    expect(takeTurn(run, { type: 'throw', direction: 'right' })[0]).toEqual({ type: 'attack', target: 'beast', damage: 1 })
+    expect(beast.health).toBe(2)
+    expect(beast.position.x).toBe(2)
+    expect(beast.distracted).toBe(0)
+    expect(rat.health).toBe(1)
+    expect(rat.distracted).toBe(0)
+    expect(run.player.inventory.stone).toBe(0)
+    expect(run.turn).toBe(1)
+})
+
+test('a lethal stone grants loot and prevents retaliation, even on a pending slam', () => {
+    const run = corridor('golem')
+    const boss = run.monsters[0]
+    boss.health = 1
+    run.player.inventory.stone = 1
+    takeTurn(run, 'wait')
+    expect(takeTurn(run, { type: 'throw', direction: 'right' }).map(e => e.type)).toEqual(['kill'])
+    expect(run.player.health).toBe(10)
+    expect(run.player.inventory['gold-coin']).toBe(boss.inventory['gold-coin'])
+    expect(run.kills).toBe(1)
+})
+
+test('hammer knockback is reproducible and a failed roll allows retaliation', () => {
+    const strike = (seed: number) => {
+        const run = corridor()
+        run.seed = seed
+        run.player.weapon = 'hammer'
+        expect(takeTurn(run, 'left')).toEqual([])
+        takeTurn(run, 'right')
+        return [run.monsters[0].position.x, run.player.health]
+    }
+    expect(strike(1)).toEqual([3, 10])
+    expect(strike(2)).toEqual([2, 9])
+    expect(strike(1)).toEqual([3, 10])
 })
 
 test('spear reaches through open space, hammer needs room, and sword deals steady damage', () => {
@@ -584,12 +814,12 @@ test('merchant purchases require proximity, room, gold and remaining stock', () 
     player.inventory['gold-coin']--
     expect(merchantPage(run, () => {}).menu?.[0].actions[0].disabled).toBe(true)
     expect(takeTurn(run, buy)).toEqual([])
-    player.inventory['gold-coin']++
+    player.inventory['gold-coin'] += 2
     Object.assign(player.inventory, { dagger: 1, spear: 1, apple: 1, key: 1, stone: 1, oil: 1 })
     expect(takeTurn(run, buy)).toEqual([])
     expect(run.turn).toBe(1)
-    expect(player.inventory['gold-coin']).toBe(items.sword.price)
-    player.inventory.oil = 0
+    expect(player.inventory['gold-coin']).toBe(items.sword.price + 1)
+    player.inventory['gold-coin']--
     expect(takeTurn(run, buy)).toEqual([buy])
     expect(run.merchant.stock).toEqual(['oil'])
     expect(player.inventory['gold-coin']).toBe(0)
@@ -597,4 +827,162 @@ test('merchant purchases require proximity, room, gold and remaining stock', () 
     player.inventory['gold-coin'] = 99
     expect(takeTurn(run, buy)).toEqual([])
     expect(run.turn).toBe(2)
+})
+
+test('Bigger Backpack expands a full pack to twelve slots for this run only', () => {
+    const run = emptyCorridor()
+    const { player } = run
+    run.merchant = { tile: index(player.position), stock: ['backpack'] }
+    Object.assign(player.inventory, { apple: 1, stone: 1, key: 1, oil: 1, antidote: 1, dagger: 1, 'gold-coin': 49 })
+    const buy = { type: 'buy', item: 'backpack' } as const
+    const offer = () => merchantPage(run, () => {}).menu![0]
+    expect(offer().value).toBe('50 gold')
+    expect(offer().note).toBe('Insufficient gold')
+    expect(takeTurn(run, buy)).toEqual([])
+    player.inventory['gold-coin'] = 51
+    expect(offer().actions[0]).toMatchObject({ key: ' ', disabled: false })
+    expect(takeTurn(run, buy)).toEqual([buy])
+    expect(run.merchant.stock).toEqual([])
+    expect(player.inventory['gold-coin']).toBe(1)
+    expect(inventoryPage(run, () => {}, () => {}, () => {}).title).toBe('Pack 7/12')
+    Object.assign(player.inventory, { spear: 1, hammer: 1, heavy: 1, leather: 1 })
+    run.ground.set(WIDTH + 2, { item: 'sword', count: 1 })
+    run.ground.set(WIDTH + 3, { item: 'fang', count: 1 })
+    expect(takeTurn(run, 'right').at(-1)?.type).toBe('pickup')
+    expect(takeTurn(run, 'right').at(-1)?.type).toBe('left')
+    expect(pack(player)).toHaveLength(12)
+    takeTurn(run, 'right')
+    takeTurn(run, 'right')
+    expect(run.floor).toBe(2)
+    expect(run.player.packSize).toBe(12)
+    expect(createRun(run.seed).player.packSize).toBe(7)
+})
+
+test('extinguishing the lantern saves oil and conceals the player, but bats still hunt', () => {
+    const run = corridor()
+    const { player } = run
+    const beast = run.monsters[0]
+    beast.position.x = 4
+    player.oil = 5
+    expect(takeTurn(run, 'lantern')).toEqual([{ type: 'lantern' }])
+    expect(sight(player)).toBe(3)
+    takeTurn(run, 'wait')
+    expect(player.oil).toBe(5)
+    expect(beast.lastSeen).toBeUndefined()
+    takeTurn(run, 'lantern')
+    expect(beast.position.x).toBe(3)
+    expect(sight(player)).toBe(12)
+    expect(player.oil).toBe(4)
+
+    const bat = corridor('bat')
+    bat.monsters[0].position.x = 4
+    takeTurn(bat, 'lantern')
+    expect(bat.monsters[0].position.x).toBe(2)
+    bat.player.oil = 10
+    expect(takeTurn(bat, 'lantern').at(-1)).toEqual({ type: 'recoil', target: 'bat' })
+    expect(bat.monsters[0].position.x).toBe(3)
+})
+
+test('noise travels around corners and unseen movement has a directional cue', () => {
+    function bend() {
+        const run = corridor('rat')
+        run.cave.layer.fill(CAVE, WIDTH * 2 + 3, WIDTH * 2 + 5)
+        run.cave.layer[WIDTH * 3 + 3] = CAVE
+        run.monsters[0].position = { x: 3, y: 3 }
+        run.player.lantern = false
+        return run
+    }
+    const quiet = bend()
+    takeTurn(quiet, 'right')
+    expect(quiet.monsters[0].lastSeen).toBeUndefined()
+    const noisy = bend()
+    noisy.player.armour = 'heavy'
+    expect(logEntry(takeTurn(noisy, 'right'), noisy)).toBe('Footsteps ↓')
+    expect(noisy.monsters[0].position).toEqual({ x: 3, y: 2 })
+    expect(noisy.monsters[0].lastSeen).toEqual({ x: 2, y: 1 })
+
+    const fight = bend()
+    fight.monsters.push({ ...createMonster(() => 0.5, 'rat'), position: { x: 2, y: 1 } })
+    takeTurn(fight, 'right')
+    expect(fight.monsters[0].lastSeen).toEqual(fight.player.position)
+})
+
+test('spikes fire once on steps, knockback and intermediate bat movement', () => {
+    const run = emptyCorridor()
+    run.traps.add(WIDTH + 2)
+    expect(logEntry(takeTurn(run, 'right'), run)).toBe('Spikes: HP −2')
+    takeTurn(run, 'left')
+    takeTurn(run, 'right')
+    expect(run.player.health).toBe(8)
+    run.traps.add(WIDTH + 3)
+    run.player.health = 1
+    expect(takeTurn(run, 'right').at(-1)).toEqual({ type: 'death', source: 'trap' })
+
+    const hammer = corridor()
+    hammer.player.weapon = 'hammer'
+    hammer.traps.add(WIDTH + 3)
+    expect(takeTurn(hammer, 'right').map(e => e.type)).toEqual(['attack', 'spikes', 'kill'])
+    expect(hammer.traps.size).toBe(0)
+    expect(hammer.kills).toBe(1)
+    expect(hammer.player.health).toBe(10)
+
+    const bat = corridor('bat')
+    bat.monsters[0].position.x = 4
+    bat.traps.add(WIDTH + 3)
+    takeTurn(bat, 'wait')
+    expect(bat.monsters).toHaveLength(0)
+    expect(bat.kills).toBe(1)
+})
+
+test('the golem marks a fixed line, allows a sidestep and recovers after the slam', () => {
+    const run = corridor('golem')
+    const boss = run.monsters[0]
+    run.cave.layer[WIDTH * 2 + 1] = CAVE
+    boss.position.x = 4
+    const seen = new Set<Kind>()
+    const view = createView(run.cave, seen)
+    expect(takeTurn(run, 'wait').at(-1)).toEqual({ type: 'warning' })
+    expect(boss.warning).toEqual([WIDTH + 3, WIDTH + 2, WIDTH + 1])
+    expect(takeTurn(run, 'left')).toEqual([])
+    expect(takeTurn(run, 'eat')).toEqual([])
+    const frame = view(run, [], 40, 12).join('').replace(/<[^>]+>/g, '')
+    expect(frame).toContain('☺××G')
+    expect(frame).toContain('× Slam  G Golem 12/12')
+    expect(seen.has('golem')).toBe(true)
+    expect(run.turn).toBe(1)
+    expect(takeTurn(run, 'down').at(-1)).toEqual({ type: 'slam' })
+    expect(run.player.health).toBe(10)
+    expect(boss.warning).toHaveLength(0)
+    expect(takeTurn(run, 'up')).toEqual([{ type: 'step' }])
+    takeTurn(run, 'wait')
+    expect(takeTurn(run, 'right').at(-1)).toEqual({ type: 'hit', source: 'golem', damage: 3 })
+})
+
+test('only defeating the golem opens the surface, and escaping freezes the run', () => {
+    const run = corridor('golem')
+    run.floor = 5
+    run.player.position.x = 4
+    const view = createView(run.cave)
+    expect(view(run, [], 40, 12).join('')).toContain('+')
+    expect(takeTurn(run, 'right')).toEqual([])
+    expect(run.turn).toBe(0)
+    run.monsters[0].position.x = 3
+    run.monsters[0].health = 1
+    takeTurn(run, 'wait')
+    expect(takeTurn(run, 'left').map(e => e.type)).toEqual(['kill'])
+    expect(run.player.health).toBe(10)
+    expect(run.escaped).toBe(false)
+    expect(view(run, [], 40, 12).join('')).toContain('↑')
+    expect(takeTurn(run, 'right').at(-1)).toEqual({ type: 'victory' })
+    expect(run.escaped).toBe(true)
+    expect(run.floor).toBe(5)
+    expect(takeTurn(run, 'left')).toEqual([])
+    expect(run.turn).toBe(3)
+
+    const poisoned = emptyCorridor()
+    poisoned.floor = 5
+    poisoned.player.position.x = 4
+    poisoned.player.health = poisoned.player.poison = 1
+    expect(takeTurn(poisoned, 'right').at(-1)).toEqual({ type: 'death', source: 'poison' })
+    expect(poisoned.escaped).toBe(false)
 })

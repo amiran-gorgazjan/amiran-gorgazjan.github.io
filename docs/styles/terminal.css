@@ -94,6 +94,8 @@
     min-height: 2.8em;
     margin-bottom: .7em;
 }
+.koobas-window .window-detail .gain { color: #9e9 }
+.koobas-window .window-detail .loss { color: #f65 }
 .koobas-window button { border-radius: 0; padding: 0; color: #ddd }
 .koobas-window nav button:last-child { margin-left: auto }
 .koobas-window button:disabled { color: #777; background: none; cursor: default }

@@ -14,13 +14,16 @@ export function indexOf({ x, y }: Position) {
     return y * WIDTH + x
 }
 
+type WalkOptions = { blocked?: Set<number>, stop?: Position, radius?: number }
+
 // A breadth-first walk from the destination also gives each pursuer a shortest route.
-export function walk(layer: Layer, start: Position, blocked?: Set<number>, stop?: Position) {
+export function walk(layer: Layer, start: Position, { blocked, stop, radius = Infinity }: WalkOptions = {}) {
     const queue = [start]
     const distances = new Int16Array(layer.length).fill(-1)
     distances[indexOf(start)] = 0
     for (const tile of queue) {
         if (stop && sameTile(tile, stop)) break
+        if (distances[indexOf(tile)] >= radius) continue
         for (const step of steps) {
             const x = tile.x + step.x
             const y = tile.y + step.y

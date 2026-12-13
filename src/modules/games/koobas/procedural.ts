@@ -2,18 +2,14 @@ import { indexOf, steps, walk } from './paths'
 import { createMonster, distance, type Kind, type Monster, type Position } from './entities'
 import { createLayer, setValueAt, getValueAt, type Layer } from './layers'
 import { MOUNTAIN, WIDTH, HEIGHT, CAVE } from './enums'
+import { randomAt } from './random'
 
 export type Cave = { layer: Layer, start: Position, end: Position }
 
-// Mulberry32, with an independent stream for each floor.
 export function floorRandom(seed: number, floor: number) {
-    let state = (seed + Math.imul(floor - 1, 0x9e3779b9)) >>> 0
-    return () => {
-        state = (state + 0x6d2b79f5) >>> 0
-        let t = Math.imul(state ^ (state >>> 15), state | 1)
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-    }
+    const floorSeed = seed + Math.imul(floor - 1, 0x9e3779b9)
+    let draw = 0
+    return () => randomAt(floorSeed, draw++)
 }
 
 function carve(random: () => number) {
@@ -67,13 +63,56 @@ export function createCaveLayer(random: () => number): Cave {
         if (distances[indexOf(end)] >= 30) return { layer, start, end }
     }
 
-    // A guaranteed corridor even for a degenerate random stream.
+    return corridor()
+}
+
+// A guaranteed corridor even for a degenerate random stream.
+export function corridor(): Cave {
     const layer = createLayer(MOUNTAIN)
     const y = Math.floor(HEIGHT / 2)
     for (let x = 1; x < WIDTH - 1; x++) {
         for (let row = y - 1; row <= y + 1; row++) setValueAt(layer, x, row, CAVE)
     }
     return { layer, start: { x: 1, y }, end: { x: WIDTH - 2, y: y + 1 } }
+}
+
+// Cut a side chamber through a short neck. A solid rim keeps the original route intact.
+export function addChamber(cave: Cave, random: () => number) {
+    const { layer, start, end } = cave
+    const { distances } = walk(layer, start)
+    const length = distances[indexOf(end)]
+    const mouths: Position[] = []
+    distances.forEach((d, tile) => {
+        if (d < length / 3 || tile === indexOf(end)) return
+        const point = { x: tile % WIDTH, y: Math.floor(tile / WIDTH) }
+        if (distance(point, start) >= 12) mouths.push(point)
+    })
+    const offset = Math.floor(random() * mouths.length)
+    for (let i = 0; i < mouths.length; i++) {
+        const mouth = mouths[(i + offset) % mouths.length]
+        for (const dir of steps) {
+            const at = (depth: number, side = 0) => ({
+                x: mouth.x + dir.x * depth - dir.y * side,
+                y: mouth.y + dir.y * depth + dir.x * side,
+            })
+            const carve: Position[] = []
+            let clear = true
+            for (let depth = 1; depth <= 6 && clear; depth++) {
+                const span = depth === 1 ? 1 : 3
+                for (let side = -span; side <= span; side++) {
+                    const p = at(depth, side)
+                    if (getValueAt(layer, p.x, p.y) !== MOUNTAIN) {
+                        clear = false
+                        break
+                    }
+                    if (depth <= 2 ? !side : depth < 6 && Math.abs(side) < 3) carve.push(p)
+                }
+            }
+            if (!clear || distance(at(3), start) < 11) continue
+            for (const { x, y } of carve) setValueAt(layer, x, y, CAVE)
+            return { guards: [at(3), at(3, 1)], treasure: indexOf(at(5)) }
+        }
+    }
 }
 
 export function createMonsters(cave: Cave, floor: number, random: () => number) {

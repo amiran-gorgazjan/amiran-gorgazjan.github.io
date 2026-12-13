@@ -1,43 +1,47 @@
-import { resolveCombat, strike } from './combat'
+import { hitMonster, resolveCombat, strike } from './combat'
 import { createPlayer, sameTile, type Kind } from './entities'
 import { CAVE } from './enums'
-import { cannotCarry, equipped, items, swapGear, type ItemName } from './items'
+import { cannotCarry, equipped, isGear, items, offers, swapGear, type ItemName, type Offer } from './items'
 import { getValueAt } from './layers'
-import { placeLoot } from './loot'
 import { directions, indexOf, walk } from './paths'
-import { createCaveLayer, createMonsters, floorRandom } from './procedural'
+import { createFloor, lastFloor } from './world'
 
 export type Direction = keyof typeof directions
-export type Action = Direction | 'eat' | 'wait' | 'take'
-    | { type: 'use' | 'drop' | 'buy', item: ItemName }
+export type DamageSource = Kind | 'poison' | 'trap'
+export type Action = Direction | 'lantern' | 'eat' | 'wait' | 'take'
+    | { type: 'use' | 'drop', item: ItemName }
+    | { type: 'buy', item: Offer }
     | { type: 'throw', direction: Direction }
 export type GameEvent =
     | { type: 'step' | 'wait' | 'ascend' | 'poison' | 'web' | 'struggle' | 'unlock' | 'locked' }
+    | { type: 'victory' | 'warning' | 'slam' | 'lantern' }
+    | { type: 'noise', direction: Direction }
+    | { type: 'recoil', target: Kind }
+    | { type: 'spikes', target: Kind, damage: number }
     | { type: 'attack', target: Kind, damage: number }
-    | { type: 'hit', source: Kind | 'poison', damage: number }
+    | { type: 'hit', source: DamageSource, damage: number }
     | { type: 'block' | 'reflect', source: Kind }
-    | { type: 'death', source: Kind | 'poison' }
+    | { type: 'death', source: DamageSource }
     | { type: 'steal', gold: number }
     | { type: 'eat' | 'drink' | 'fang', healed: number }
     | { type: 'kill', target: Kind, gold: number, apples: number }
     | { type: 'throw', target?: Kind }
-    | { type: 'pickup' | 'equip' | 'remove' | 'drop' | 'buy' | 'use', item: ItemName }
+    | { type: 'pickup', item: ItemName, count: number }
+    | { type: 'equip' | 'remove' | 'drop' | 'use', item: ItemName }
+    | { type: 'buy', item: Offer }
     | { type: 'left', item: ItemName, reason: string }
-
-function createFloor(seed: number, floor: number) {
-    const random = floorRandom(seed, floor)
-    const cave = createCaveLayer(random)
-    const monsters = createMonsters(cave, floor, random)
-    return { floor, cave, webs: new Set<number>(), monsters, ...placeLoot(cave, monsters, floor, seed, random) }
-}
 
 export function createRun(seed: number) {
     const first = createFloor(seed, 1)
     const player = createPlayer()
     player.position = { ...first.cave.start }
-    return { seed, turn: 0, kills: 0, player, ...first }
+    return { seed, escaped: false, turn: 0, kills: 0, player, ...first }
 }
 export type Run = ReturnType<typeof createRun>
+
+export function stairsSealed(run: Run) {
+    return run.monsters.some(m => m.kind === 'golem')
+}
 
 export function atMerchant(run: Run) {
     return run.merchant?.tile === indexOf(run.player.position)
@@ -48,13 +52,20 @@ export function canDrop(run: Run, item: ItemName) {
     return run.player.inventory[item] > 0 && !run.ground.has(here) && !atMerchant(run) && run.chest?.tile !== here
 }
 
-export function cannotBuy(run: Run, item: ItemName) {
+export function cannotBuy(run: Run, item: Offer) {
     if (!atMerchant(run) || !run.merchant?.stock.includes(item)) return 'Unavailable'
-    return cannotCarry(run.player, item) ??
-        (run.player.inventory['gold-coin'] < items[item].price ? 'Insufficient gold' : undefined)
+    const { player } = run
+    const { price } = offers[item]
+    if (item === 'backpack') {
+        if (player.packSize >= offers.backpack.capacity) return 'Already owned'
+    } else {
+        const reason = cannotCarry(player, item, price)
+        if (reason) return reason
+    }
+    if (player.inventory['gold-coin'] < price) return 'Insufficient gold'
 }
 
-export function canUseSupply(run: Run, item: ItemName) {
+export function canUseItem(run: Run, item: ItemName) {
     const { player } = run
     if (!player.inventory[item]) return false
     switch (item) {
@@ -77,30 +88,31 @@ function collect(run: Run, events: GameEvent[]) {
             return
         }
         player.inventory.key--
-        ground.set(here, chest.relic)
+        ground.set(here, { item: chest.relic, count: 1 })
         run.chest = undefined
         events.push({ type: 'unlock' })
     }
-    const item = ground.get(here)
-    if (!item) return
+    const stack = ground.get(here)
+    if (!stack) return
+    const { item, count } = stack
     const reason = cannotCarry(player, item)
     if (reason) {
         if (events.length) events.push({ type: 'left', item, reason })
         return
     }
-    player.inventory[item]++
+    player.inventory[item] += count
     ground.delete(here)
-    events.push({ type: 'pickup', item })
+    events.push({ type: 'pickup', item, count })
 }
 
 function use(run: Run, item: ItemName, events: GameEvent[]) {
     const { player } = run
-    if (items[item].kind !== 'supply') {
+    if (isGear(item)) {
         const remove = equipped(player).includes(item)
         if (swapGear(player, item)) events.push({ type: remove ? 'remove' : 'equip', item })
         return
     }
-    if (!canUseSupply(run, item)) return
+    if (!canUseItem(run, item)) return
     if (item === 'key') return collect(run, events)
     if (item === 'apple' || item === 'health-potion') {
         const healed = Math.min(items[item].heal, player.maxHealth - player.health)
@@ -118,21 +130,26 @@ function use(run: Run, item: ItemName, events: GameEvent[]) {
 
 function throwStone(run: Run, direction: Direction, events: GameEvent[]) {
     const { player, monsters, cave } = run
-    if (!canUseSupply(run, 'stone')) return
+    if (!canUseItem(run, 'stone')) return
     const step = directions[direction]
     const tile = { ...player.position }
     for (let i = 0; i < items.stone.range; i++) {
         if (getValueAt(cave.layer, tile.x + step.x, tile.y + step.y) !== CAVE) break
         tile.x += step.x
         tile.y += step.y
+        const hit = monsters.find(monster => sameTile(monster.position, tile))
+        if (hit) {
+            player.inventory.stone--
+            return hitMonster(run, hit, items.stone.damage, events)
+        }
     }
     if (sameTile(tile, player.position)) return
-    const { distances } = walk(cave.layer, tile)
+    const { distances } = walk(cave.layer, tile, { radius: items.stone.noise })
     let nearest = items.stone.noise + 1
     let target
     for (const monster of monsters) {
         const steps = distances[indexOf(monster.position)]
-        if (steps > 0 && steps < nearest) {
+        if (monster.kind !== 'golem' && steps > 0 && steps < nearest) {
             nearest = steps
             target = monster
         }
@@ -147,21 +164,27 @@ function throwStone(run: Run, direction: Direction, events: GameEvent[]) {
 
 function act(run: Run, action: Action, events: GameEvent[]) {
     const { player, cave, merchant, ground } = run
+    if (action === 'lantern') {
+        player.lantern = !player.lantern
+        return events.push({ type: 'lantern' })
+    }
     if (action === 'wait') return events.push({ type: 'wait' })
     if (action === 'eat') return use(run, 'apple', events)
     if (action === 'take') return collect(run, events)
     if (typeof action === 'object') {
         if (action.type === 'throw') return throwStone(run, action.direction, events)
-        const { item } = action
-        if (action.type === 'use') return use(run, item, events)
+        if (action.type === 'use') return use(run, action.item, events)
         if (action.type === 'drop') {
+            const { item } = action
             if (!canDrop(run, item)) return
             player.inventory[item]--
-            ground.set(indexOf(player.position), item)
+            ground.set(indexOf(player.position), { item, count: 1 })
             events.push({ type: 'drop', item })
-        } else if (merchant && !cannotBuy(run, item)) {
-            player.inventory['gold-coin'] -= items[item].price
-            player.inventory[item]++
+        } else if (merchant && !cannotBuy(run, action.item)) {
+            const { item } = action
+            player.inventory['gold-coin'] -= offers[item].price
+            if (item === 'backpack') player.packSize = offers.backpack.capacity
+            else player.inventory[item]++
             merchant.stock.splice(merchant.stock.indexOf(item), 1)
             events.push({ type: 'buy', item })
         }
@@ -172,6 +195,7 @@ function act(run: Run, action: Action, events: GameEvent[]) {
     const tile = { x: player.position.x + direction.x, y: player.position.y + direction.y }
     if (getValueAt(cave.layer, tile.x, tile.y) !== CAVE) return
     if (strike(run, direction, events)) return
+    if (sameTile(tile, cave.end) && stairsSealed(run)) return
     if (player.webbed) return events.push({ type: 'struggle' })
     player.position = tile
     events.push({ type: 'step' })
@@ -180,18 +204,23 @@ function act(run: Run, action: Action, events: GameEvent[]) {
 
 export function takeTurn(run: Run, action: Action): GameEvent[] {
     const { player } = run
-    if (!player.health) return []
+    if (!player.health || run.escaped) return []
     const events: GameEvent[] = []
     act(run, action, events)
     if (!events.length) return []
     run.turn++
     const first = events[0]
-    if (player.oil && !(first.type === 'use' && first.item === 'oil')) player.oil--
+    if (player.oil && player.lantern && !(first.type === 'use' && first.item === 'oil')) player.oil--
     player.webbed = first.type === 'step' && run.webs.delete(indexOf(player.position))
     if (player.webbed) events.push({ type: 'web' })
 
     resolveCombat(run, events)
     if (player.health && sameTile(player.position, run.cave.end)) {
+        if (run.floor === lastFloor) {
+            run.escaped = true
+            events.push({ type: 'victory' })
+            return events
+        }
         events[0] = { type: 'ascend' }
         Object.assign(run, createFloor(run.seed, run.floor + 1))
         player.position = { ...run.cave.start }
