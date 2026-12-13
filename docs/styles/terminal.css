@@ -67,8 +67,35 @@
 .koobas-window dt { color: #ff0; white-space: pre }
 .koobas-window dd { margin: 0 }
 .koobas-window nav { column-gap: 2ch }
+.koobas-window dl:empty { display: none }
+.koobas-window .window-menu:not(:empty) {
+    display: grid;
+    gap: .12em;
+    margin: .7em 0;
+    max-height: 36vh;
+    overflow-y: auto;
+}
+.koobas-window .window-menu button {
+    display: flex;
+    justify-content: space-between;
+    padding: .1em 1ch;
+    gap: 1ch;
+    text-align: left;
+}
+.koobas-window .window-menu button[aria-pressed=true] {
+    color: #ff0;
+    background: #ffffff19;
+    outline-offset: -1px;
+}
+.koobas-window .window-menu span { color: #bbb }
+.koobas-window .window-detail:not(:empty) {
+    color: #abc;
+    white-space: pre-line;
+    min-height: 2.8em;
+    margin-bottom: .7em;
+}
 .koobas-window button { border-radius: 0; padding: 0; color: #ddd }
-.koobas-window button:last-child { margin-left: auto }
+.koobas-window nav button:last-child { margin-left: auto }
 .koobas-window button:disabled { color: #777; background: none; cursor: default }
 .koobas-window button:focus-visible { outline: 1px dotted #aaa; outline-offset: 2px }
 .command-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1ch }

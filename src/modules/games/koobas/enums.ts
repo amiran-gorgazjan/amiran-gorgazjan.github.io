@@ -10,7 +10,6 @@ export const START = 2
 export const END = 3
 export const PLAYER = 4
 export const APPLE = 5
-export const MONSTER = 6
 export const GOLD = 7
 export const FOG = 8
 export const SHOP = 9

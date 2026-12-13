@@ -1,6 +1,6 @@
 import {
     WIDTH, HEIGHT, MOUNTAIN, TRANSPARENT, CAVE, START,
-    END, PLAYER, APPLE, MONSTER, GOLD, FOG, SHOP
+    END, PLAYER, APPLE, GOLD, FOG, SHOP
 } from '/modules/games/koobas/enums';
 import { getValueAt, setValueAt, mergeLayers, Layer } from '/modules/games/koobas/layers';
 import { Position } from '/modules/games/koobas/entities';
@@ -32,7 +32,6 @@ export const graphics = {
     [END]: STYLE('↑', '#ff0'),
     [PLAYER]: STYLE('☺', '#ff0'),
     [APPLE]: STYLE('ტ', '#f00'),
-    [MONSTER]: STYLE('Ψ', '#f00'),
     [GOLD]: STYLE('$', '#ff0'),
     [FOG]: STYLE(' ', '#222'),
     [SHOP]: STYLE('S', '#0ff'),

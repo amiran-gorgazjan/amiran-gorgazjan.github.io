@@ -1,9 +1,13 @@
 import { type Layer, getValueAt } from './layers'
 import { CAVE } from './enums'
-import { items, type ItemName } from './items'
+import { itemNames, type ItemName, type Weapon, type Armour, type Relic } from './items'
 
-export type Inventory = Record<ItemName, number>
+export type Inventory = Record<ItemName | 'gold-coin', number>
 export type Position = { x: number, y: number }
+
+function emptyInventory() {
+    return Object.fromEntries([...itemNames, 'gold-coin'].map(key => [key, 0])) as Inventory
+}
 
 export function createPlayer() {
     return {
@@ -11,24 +15,55 @@ export function createPlayer() {
         health: 10,
         maxHealth: 10,
         damage: 1,
-        luck: 0.20,
+        weapon: undefined as Weapon | undefined,
+        armour: undefined as Armour | undefined,
+        relics: [] as Relic[],
+        armourHits: 0,
+        fangKills: 0,
+        oil: 0,
         visibility: 8,
-        inventory: Object.fromEntries(Object.keys(items).map(key => [key, 0])) as Inventory,
+        inventory: emptyInventory(),
+        poison: 0,
+        webbed: false,
     }
 }
 export type Player = ReturnType<typeof createPlayer>
 
-export function createMonster(random: () => number) {
-    const monster = createPlayer()
-    monster.inventory['gold-coin'] = 1 + Math.floor(random() * 4)
-    monster.inventory.apple = Math.floor(random() * 3)
-    return { ...monster, health: 3, maxHealth: 3, visibility: 7 }
+export const species = {
+    beast: { name: 'Cave beast', glyph: 'Ψ', health: 3, visibility: 7 },
+    rat: { name: 'Rat', glyph: 'r', health: 1, visibility: 6 },
+    bat: { name: 'Bat', glyph: 'b', health: 2, visibility: 8 },
+    spider: { name: 'Spider', glyph: 's', health: 2, visibility: 6 },
+    goblin: { name: 'Goblin', glyph: 'g', health: 2, visibility: 7 },
+}
+export type Kind = keyof typeof species
+
+export function createMonster(random: () => number, kind: Kind) {
+    const { health, visibility } = species[kind]
+    const inventory = { 'gold-coin': 0, apple: 0 }
+    inventory['gold-coin'] = 1 + Math.floor(random() * 4)
+    inventory.apple = random() < (kind === 'rat' ? 0.1 : 0.35) ? 1 : 0
+    return {
+        kind, health, maxHealth: health, visibility, inventory, damage: 1,
+        position: { x: 0, y: 0 },
+        lastSeen: undefined as Position | undefined,
+        fleeing: 0,
+        recovering: false,
+        hasStolen: false,
+        webCooldown: 0,
+        distracted: 0,
+        stunned: false,
+    }
 }
 export type Monster = ReturnType<typeof createMonster>
 export type Entity = Player | Monster
 
 export function sameTile(a: Position, b: Position) {
     return a.x === b.x && a.y === b.y
+}
+
+export function distance(a: Position, b: Position) {
+    return Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
 }
 
 export function canEntitySeeTarget(entity: Entity, target: Entity, layer: Layer) {
@@ -44,12 +79,4 @@ export function canEntitySeeTarget(entity: Entity, target: Entity, layer: Layer)
         if (getValueAt(layer, x, y) !== CAVE) return false
     }
     return true
-}
-
-export function stepTowards(from: Position, to: Position) {
-    const dx = to.x - from.x
-    const dy = to.y - from.y
-    return Math.abs(dx) > Math.abs(dy)
-        ? { x: from.x + Math.sign(dx), y: from.y }
-        : { x: from.x, y: from.y + Math.sign(dy) }
 }

@@ -1,16 +1,9 @@
-import { createMonster, type Monster, type Position } from './entities'
+import { indexOf, steps, walk } from './paths'
+import { createMonster, distance, type Kind, type Monster, type Position } from './entities'
 import { createLayer, setValueAt, getValueAt, type Layer } from './layers'
 import { MOUNTAIN, WIDTH, HEIGHT, CAVE } from './enums'
 
 export type Cave = { layer: Layer, start: Position, end: Position }
-
-export const directions = {
-    left: { x: -1, y: 0 },
-    right: { x: 1, y: 0 },
-    up: { x: 0, y: -1 },
-    down: { x: 0, y: 1 },
-}
-const steps = Object.values(directions)
 
 // Mulberry32, with an independent stream for each floor.
 export function floorRandom(seed: number, floor: number) {
@@ -67,31 +60,11 @@ function carve(random: () => number) {
     return { layer, start }
 }
 
-// Breadth-first order gives the longest shortest walk after wall cleanup.
-function farthestTile(layer: Layer, start: Position) {
-    const queue = [start]
-    const distances = new Int16Array(layer.length).fill(-1)
-    distances[start.y * WIDTH + start.x] = 0
-    for (let i = 0; i < queue.length; i++) {
-        const tile = queue[i]
-        for (const step of steps) {
-            const x = tile.x + step.x
-            const y = tile.y + step.y
-            const index = y * WIDTH + x
-            if (getValueAt(layer, x, y) !== CAVE || distances[index] !== -1) continue
-            distances[index] = distances[tile.y * WIDTH + tile.x] + 1
-            queue.push({ x, y })
-        }
-    }
-    const end = queue[queue.length - 1]
-    return { end, distance: distances[end.y * WIDTH + end.x] }
-}
-
 export function createCaveLayer(random: () => number): Cave {
     for (let attempt = 0; attempt < 4; attempt++) {
         const { layer, start } = carve(random)
-        const { end, distance } = farthestTile(layer, start)
-        if (distance >= 30) return { layer, start, end }
+        const { end, distances } = walk(layer, start)
+        if (distances[indexOf(end)] >= 30) return { layer, start, end }
     }
 
     // A guaranteed corridor even for a degenerate random stream.
@@ -103,10 +76,6 @@ export function createCaveLayer(random: () => number): Cave {
     return { layer, start: { x: 1, y }, end: { x: WIDTH - 2, y: y + 1 } }
 }
 
-function distance(a: Position, b: Position) {
-    return Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
-}
-
 export function createMonsters(cave: Cave, floor: number, random: () => number) {
     const candidates: Position[] = []
     cave.layer.forEach((value, index) => {
@@ -115,7 +84,17 @@ export function createMonsters(cave: Cave, floor: number, random: () => number) 
         if (distance(tile, cave.start) >= 10 && distance(tile, cave.end) > 0) candidates.push(tile)
     })
 
+    const roster: Kind[] = ['beast', 'rat']
+    if (floor >= 2) roster.push('bat')
+    if (floor >= 3) roster.push('spider', 'goblin')
+    const bag: Kind[] = []
     const monsters: Monster[] = []
+    function spawn(kind: Kind, tile: Position) {
+        const monster = createMonster(random, kind)
+        monster.position = tile
+        monsters.push(monster)
+    }
+
     const target = Math.max(1, Math.round(candidates.length / 55)) + Math.min(3, Math.floor((floor - 1) / 3))
     while (candidates.length && monsters.length < target) {
         const index = Math.floor(random() * candidates.length)
@@ -123,9 +102,14 @@ export function createMonsters(cave: Cave, floor: number, random: () => number) 
         candidates[index] = candidates[candidates.length - 1]
         candidates.pop()
         if (monsters.some(m => distance(m.position, tile) < 5)) continue
-        const monster = createMonster(random)
-        monster.position = tile
-        monsters.push(monster)
+        if (!bag.length) bag.push(...roster)
+        const [kind] = bag.splice(Math.floor(random() * bag.length), 1)
+        spawn(kind, tile)
+        if (floor >= 2 && kind === 'rat' && monsters.length < target) {
+            const partner = candidates.findIndex(p => distance(p, tile) === 1 &&
+                monsters.every(m => m.position === tile || distance(m.position, p) >= 5))
+            if (partner !== -1) spawn('rat', candidates.splice(partner, 1)[0])
+        }
     }
     return monsters
 }
