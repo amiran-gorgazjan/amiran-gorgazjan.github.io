@@ -1,10 +1,12 @@
 import type { ExecParams } from '../../terminal'
 import { observeTerminalSize } from '../../terminal-size'
 import { loadAllSounds, playAudio } from './audio-player/audio-player'
-import type { Kind } from './entities'
+import { characterIds, characters, type Kind } from './entities'
 import { atMerchant, createRun, takeTurn, type Action, type DamageSource, type Direction, type GameEvent } from './game'
 import { inventoryPage, merchantPage } from './inventory'
-import { equipped, isShortcutKey, items, type ItemName } from './items'
+import { isShortcutKey, items, type ItemName } from './items'
+import { journal, resultFor, unlocked } from './records'
+import { chooseCharacter, parseLaunch, recordsText } from './replay'
 import { createView, creatureRows, logEntry, sourceName } from './view'
 import { createWindow, type WindowPage } from './window'
 
@@ -71,18 +73,20 @@ function soundForTurn(events: GameEvent[], shake: ExecParams['shake']) {
     if (events.at(-1)?.type === 'death') playAudio('player-death')
 }
 
-export function main({ params, clear, print, terminalEl, optimisedDangerousLinePrint, shake }: ExecParams) {
-    let seed: number | undefined
-    if (params.length) {
-        if (params.length !== 2 || params[0] !== '--seed' || !/^\d+$/.test(params[1]) || Number(params[1]) > 0xffffffff) {
-            print('koobas: invalid seed')
-            return
-        }
-        seed = Number(params[1])
-    }
+export async function main({ params, clear, print, terminalEl, optimisedDangerousLinePrint, shake }: ExecParams) {
+    const report = params.length === 1 && recordsText(params[0])
+    if (report) return print(report)
+    const launch = parseLaunch(params)
+    if (typeof launch === 'string') return print(launch)
+    clear()
+    const character = launch.choose ? await chooseCharacter(terminalEl) : 'wanderer'
+    if (!character) return
 
     const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
-    let run = createRun(seed ?? freshSeed())
+    let daily = launch.daily
+    let run = createRun(launch.seed ?? freshSeed(), character)
+    const lockedCharacters = () => characterIds.filter(id => !unlocked(id, journal.records))
+    let locked = lockedCharacters()
     const encountered = new Set<Kind>()
     let view = createView(run.cave, encountered)
     let columns = 0
@@ -90,11 +94,11 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
     const log: string[] = []
     let aiming: 'inventory' | 'shortcut' | undefined
 
-    function render() {
+    function render(events: GameEvent[] = []) {
         if (columns && rows) optimisedDangerousLinePrint(view(run, aiming ? [...log, 'Stone  ← ↑ ↓ →   Esc'] : log, columns, rows))
+        journal.observe(encountered, run.floor, events)
     }
 
-    clear()
     loadAllSounds()
     return new Promise<void>(resolve => {
         const disconnect = observeTerminalSize(terminalEl, (width, height) => {
@@ -110,7 +114,9 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
             },
             {
                 title: 'Game information',
-                get rows(): WindowPage['rows'] { return [['Seed', String(run.seed)]] },
+                get rows(): WindowPage['rows'] {
+                    return [[daily ? 'Daily seed' : 'Seed', String(run.seed)], ['Character', characters[run.character].name]]
+                },
             },
         ])
 
@@ -123,6 +129,7 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
         }
 
         function exit() {
+            if (!summary) journal.finish(resultFor(run, daily))
             terminalEl.removeEventListener('keydown', handleKey)
             help.destroy()
             closeMenu()
@@ -131,10 +138,12 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
             resolve()
         }
 
-        function restart(nextSeed: number) {
+        function restart(retry: boolean) {
             summary?.destroy()
             summary = undefined
-            run = createRun(nextSeed)
+            daily = retry && daily
+            run = createRun(retry ? run.seed : freshSeed(), run.character)
+            locked = lockedCharacters()
             encountered.clear()
             log.length = 0
             view = createView(run.cave, encountered)
@@ -142,19 +151,28 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
         }
 
         function showSummary(source?: DamageSource) {
+            const result = resultFor(run, daily, source)
+            journal.finish(result)
+            const discoveries = locked.filter(id => unlocked(id, journal.records)).map(id => characters[id].name)
+            const achievements: WindowPage['rows'] = []
+            if (run.chests) achievements.push(['Chests', String(run.chests)])
+            if (discoveries.length) achievements.push(['Unlocked', discoveries.join(', ')])
             summary = createWindow(terminalEl, source ? 'Death' : 'Victory', [{
                 title: source ? sourceName(source) : 'Surface',
                 rows: [
+                    ['Score', String(result.score)],
+                    ['Character', characters[run.character].name],
                     ['Floor', String(run.floor)],
                     ['Turns', String(run.turn)],
                     ['Kills', String(run.kills)],
-                    ['Gold', String(run.player.inventory['gold-coin'])],
-                    ...equipped(run.player).map((id): [string, string] => [items[id].glyph, items[id].name]),
-                    ['Seed', String(run.seed)],
+                    ['Gold', String(result.gold)],
+                    ...achievements,
+                    ...result.gear.map((id): [string, string] => [items[id].glyph, items[id].name]),
+                    [daily ? 'Daily seed' : 'Seed', String(run.seed)],
                 ],
             }], [
-                { key: 'r', label: 'R Retry', run: () => restart(run.seed) },
-                { key: 'n', label: 'N New run', run: () => restart(freshSeed()) },
+                { key: 'r', label: 'R Retry', run: () => restart(true) },
+                { key: 'n', label: 'N New run', run: () => restart(false) },
                 { key: 'Escape', label: 'Esc Shell', run: exit },
             ])
             summary.toggle()
@@ -189,7 +207,7 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
                 log.push(entry)
                 if (log.length > 2) log.shift()
             }
-            render()
+            render(events)
             soundForTurn(events, shake)
             const last = events.at(-1)
             if (keepInventory && last?.type !== 'death') {

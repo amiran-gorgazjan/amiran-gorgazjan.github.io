@@ -773,6 +773,7 @@ test('chests require a key, award one relic and stay open', () => {
     expect(run.player.inventory.heart).toBe(1)
     expect(run.chest).toBeUndefined()
     expect(takeTurn(run, 'take')).toEqual([])
+    expect(run.chests).toBe(1)
 })
 
 test('Glass Heart changes the health cap and doubles damage without healing on removal', () => {
@@ -985,4 +986,11 @@ test('only defeating the golem opens the surface, and escaping freezes the run',
     poisoned.player.health = poisoned.player.poison = 1
     expect(takeTurn(poisoned, 'right').at(-1)).toEqual({ type: 'death', source: 'poison' })
     expect(poisoned.escaped).toBe(false)
+})
+
+test('the two guards in the second chamber carry a bonus without changing ordinary rat loot', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+        const rats = createFloor(seed, 2).monsters.filter(m => m.kind === 'rat')
+        expect(rats.filter(m => m.inventory['gold-coin'] > 4)).toHaveLength(2)
+    }
 })

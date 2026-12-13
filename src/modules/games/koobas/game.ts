@@ -1,5 +1,5 @@
 import { hitMonster, resolveCombat, strike } from './combat'
-import { createPlayer, sameTile, type Kind } from './entities'
+import { createPlayer, sameTile, type Character, type Kind } from './entities'
 import { CAVE } from './enums'
 import { cannotCarry, equipped, isGear, items, offers, swapGear, type ItemName, type Offer } from './items'
 import { getValueAt } from './layers'
@@ -31,11 +31,11 @@ export type GameEvent =
     | { type: 'buy', item: Offer }
     | { type: 'left', item: ItemName, reason: string }
 
-export function createRun(seed: number) {
+export function createRun(seed: number, character: Character = 'wanderer') {
     const first = createFloor(seed, 1)
-    const player = createPlayer()
+    const player = createPlayer(character)
     player.position = { ...first.cave.start }
-    return { seed, escaped: false, turn: 0, kills: 0, player, ...first }
+    return { seed, character, escaped: false, turn: 0, kills: 0, chests: 0, player, ...first }
 }
 export type Run = ReturnType<typeof createRun>
 
@@ -87,6 +87,7 @@ function collect(run: Run, events: GameEvent[]) {
             if (events.length) events.push({ type: 'locked' })
             return
         }
+        run.chests++
         player.inventory.key--
         ground.set(here, { item: chest.relic, count: 1 })
         run.chest = undefined

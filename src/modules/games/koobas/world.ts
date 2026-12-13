@@ -35,7 +35,9 @@ function caves(seed: number, floor: number, random: () => number) {
         const guards = floor === 2 ? room.guards : room.guards.slice(0, 1)
         result.monsters = result.monsters.filter(m => guards.every(p => distance(m.position, p) >= 5))
         for (const position of guards) {
-            result.monsters.push({ ...createMonster(random, floor === 2 ? 'rat' : 'beast'), position })
+            const guard = createMonster(random, floor === 2 ? 'rat' : 'beast')
+            if (floor === 2) guard.inventory['gold-coin'] += 4
+            result.monsters.push({ ...guard, position })
         }
     }
     return Object.assign(result, placeLoot(cave, result.monsters, floor, seed, random, room?.treasure))

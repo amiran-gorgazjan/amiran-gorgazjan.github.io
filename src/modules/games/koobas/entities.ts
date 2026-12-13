@@ -9,22 +9,35 @@ function emptyInventory() {
     return Object.fromEntries(itemNames.map(key => [key, 0])) as Inventory
 }
 
-export function createPlayer() {
+type StartingKit = {
+    name: string, health: number, visibility: number, weapon?: Weapon, supplies: Partial<Inventory>
+}
+
+export const characters: Record<'wanderer' | 'scout' | 'miner', StartingKit> = {
+    wanderer: { name: 'Wanderer', health: 10, visibility: 8, supplies: {} },
+    scout: { name: 'Scout', health: 8, visibility: 8, weapon: 'dagger', supplies: { stone: 2 } },
+    miner: { name: 'Miner', health: 10, visibility: 6, weapon: 'hammer', supplies: { oil: 1 } },
+}
+export type Character = keyof typeof characters
+export const characterIds = Object.keys(characters) as Character[]
+
+export function createPlayer(character: Character = 'wanderer') {
+    const { health, weapon, visibility, supplies } = characters[character]
     return {
         position: { x: 0, y: 0 },
-        health: 10,
-        maxHealth: 10,
+        health,
+        maxHealth: health,
         damage: 1,
-        weapon: undefined as Weapon | undefined,
+        weapon,
         armour: undefined as Armour | undefined,
         relics: [] as Relic[],
         armourHits: 0,
         fangKills: 0,
         oil: 0,
         lantern: true,
-        visibility: 8,
+        visibility,
         packSize: 7,
-        inventory: emptyInventory(),
+        inventory: Object.assign(emptyInventory(), supplies),
         shortcuts: {} as Shortcuts,
         poison: 0,
         webbed: false,

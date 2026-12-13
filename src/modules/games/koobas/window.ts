@@ -22,7 +22,8 @@ export function createWindow(
     terminal: HTMLElement, title: string, pages: [WindowPage, ...WindowPage[]],
     actions?: WindowAction[],
 ) {
-    const board = terminal.querySelector<HTMLElement>('#output')!
+    const output = terminal.querySelector<HTMLElement>('#output')!
+    const board = output.childElementCount ? output : terminal
     const dialog = document.createElement('dialog')
     dialog.className = 'koobas-window'
     dialog.setAttribute('aria-label', title)

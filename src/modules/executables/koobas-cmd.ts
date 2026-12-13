@@ -1,7 +1,7 @@
 import type { ExecParams } from '../terminal'
 
 const koobas = {
-    description: 'A dungeon crawler game',
+    description: 'A dungeon crawler game (koobas --help)',
     exec: async (params: ExecParams) => {
         const { main } = await import('../games/koobas/koobas.js')
         const layout = document.body.classList
