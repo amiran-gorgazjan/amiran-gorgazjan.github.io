@@ -1,6 +1,7 @@
 import type { ExecParams } from '../../terminal'
 import { observeTerminalSize } from '../../terminal-size'
 import { loadAllSounds, playAudio } from './audio-player/audio-player'
+import { createMusic } from './audio-player/music'
 import { characterIds, characters, type Kind } from './entities'
 import { atMerchant, createRun, takeTurn, type Action, type DamageSource, type Direction, type GameEvent } from './game'
 import { HEIGHT, WIDTH } from './enums'
@@ -21,6 +22,7 @@ const basics: [WindowPage, ...WindowPage[]] = [
             ['← ↑ ↓ →', 'Move or attack'],
             ['w', 'Wait one turn'],
             ['l', 'Toggle lantern'],
+            ['m', 'Toggle music'],
             ['a', 'Eat an apple'],
             ['i', 'Inventory'],
             ['Space', 'Select'],
@@ -76,13 +78,28 @@ function soundForTurn(events: GameEvent[]) {
     if (events.at(-1)?.type === 'death') playAudio('player-death')
 }
 
-export async function main({ params, clear, print, terminalEl, optimisedDangerousLinePrint, shake }: ExecParams) {
+export async function main(input: ExecParams) {
+    const { params, print, terminalEl } = input
     const report = params.length === 1 && recordsText(params[0])
     if (report) return print(report)
     const launch = parseLaunch(params)
     if (typeof launch === 'string') return print(launch)
+    const music = createMusic(terminalEl, loadAllSounds())
+    try {
+        await play(input, launch, music)
+    } finally {
+        music?.destroy()
+    }
+}
+
+async function play(
+    { clear, print, terminalEl, optimisedDangerousLinePrint, shake }: ExecParams,
+    launch: Exclude<ReturnType<typeof parseLaunch>, string>,
+    music: ReturnType<typeof createMusic>,
+) {
     clear()
     async function selectCharacter() {
+        music?.play('menu')
         const disconnect = observeTerminalSize(terminalEl, (width, height) => {
             optimisedDangerousLinePrint(openingScene(Math.min(width, WIDTH), Math.min(height, HEIGHT)))
         })
@@ -122,6 +139,9 @@ export async function main({ params, clear, print, terminalEl, optimisedDangerou
 
     function render(events: GameEvent[] = []) {
         const { ink } = depths[run.floor - 1]
+        if (run.escaped) music?.play('victory')
+        else if (!run.player.health) music?.play('death')
+        else music?.play(run.floor, run.player.lantern, run.player.oil)
         terminalEl.classList.toggle('oil-lit', run.player.lantern && run.player.oil > 0)
         terminalEl.style.setProperty('--rim', ink[3])
         terminalEl.style.setProperty('--lit', ink[4])
@@ -130,7 +150,6 @@ export async function main({ params, clear, print, terminalEl, optimisedDangerou
         journal.observe(encountered, run.floor, events)
     }
 
-    loadAllSounds()
     return new Promise<void>(resolve => {
         const disconnect = observeTerminalSize(terminalEl, (width, height) => {
             columns = width

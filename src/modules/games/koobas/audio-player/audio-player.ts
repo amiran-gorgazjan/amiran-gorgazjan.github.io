@@ -11,7 +11,8 @@ const buffers = new Map<string, AudioBuffer>()
 let context: AudioContext | undefined
 
 export function loadAllSounds() {
-    if (context || typeof AudioContext === 'undefined') return
+    if (context) return context
+    if (typeof AudioContext === 'undefined') return
     try {
         context = new AudioContext()
     } catch {
@@ -23,6 +24,7 @@ export function loadAllSounds() {
         const response = await fetch(`/modules/games/koobas/audio-player/files/${file}`)
         if (response.ok) buffers.set(name, await audio.decodeAudioData(await response.arrayBuffer()))
     }))
+    return audio
 }
 
 export function playAudio(name: SoundName) {
