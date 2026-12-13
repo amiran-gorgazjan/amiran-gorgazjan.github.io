@@ -1,71 +1,36 @@
-type Sound = {
-    url: string,
-    buffer: AudioBuffer | null,
+const files = {
+    'punch1': 'punch1.wav',
+    'apple-bite-1': 'apple-bite-1.mp3',
+    'player-death': 'player-death.wav',
+    'step': 'step.wav',
+    'ascend': 'ascend.wav',
 }
+type SoundName = keyof typeof files
 
-const soundNames = [
-    'punch1',
-    'apple-bite-1',
-    'player-death',
-    'step',
-    'ascend',
-] as const
-type SoundName = typeof soundNames[number]
-
-function SOUND(soundName: SoundName, extension: 'wav' | 'mp3'): Sound {
-    return {
-        url: `/modules/games/koobas/audio-player/files/${soundName}.${extension}`,
-        buffer: null,
-    }
-}
-
-const sounds: Record<SoundName, Sound> = {
-    'punch1': SOUND('punch1', 'wav'),
-    'apple-bite-1': SOUND('apple-bite-1', 'mp3'),
-    'player-death': SOUND('player-death', 'wav'),
-    'step': SOUND('step', 'wav'),
-    'ascend': SOUND('ascend', 'wav'),
-}
-
-var context = new AudioContext();
-
-function loadSound(url: string): Promise<AudioBuffer> {
-    return new Promise((resolve, reject) => {
-        const request = new XMLHttpRequest();
-        request.open('GET', url, true);
-        request.responseType = 'arraybuffer';
-
-        request.onload = function() {
-            context.decodeAudioData(request.response, function(buffer) {
-                resolve(buffer);
-            }, reject);
-        }
-
-        request.onerror = reject;
-
-        request.send();
-    });
-}
+const buffers = new Map<string, AudioBuffer>()
+let context: AudioContext | undefined
 
 export function loadAllSounds() {
-    return Promise.all(Object.values(sounds).map(sound => {
-        return loadSound(sound.url).then(buffer => {
-            sound.buffer = buffer;
-        });
-    }));
+    if (context || typeof AudioContext === 'undefined') return
+    try {
+        context = new AudioContext()
+    } catch {
+        return
+    }
+    const audio = context
+    // Each sound is optional. Start play immediately, even when a file is missing.
+    void Promise.allSettled(Object.entries(files).map(async ([name, file]) => {
+        const response = await fetch(`/modules/games/koobas/audio-player/files/${file}`)
+        if (response.ok) buffers.set(name, await audio.decodeAudioData(await response.arrayBuffer()))
+    }))
 }
 
 export function playAudio(name: SoundName) {
-    const sound = sounds[name];
-
-    if (!sound) {
-        console.warn(`Sound ${name} not found`);
-        return;
-    }
-
-    const source = context.createBufferSource();
-    source.buffer = sound.buffer;
-    source.connect(context.destination);
-    source.loop = false;
-    source.start(source.context.currentTime);
+    const buffer = buffers.get(name)
+    if (!context || !buffer || context.state === 'closed') return
+    if (context.state === 'suspended') void context.resume().catch(() => {})
+    const source = context.createBufferSource()
+    source.buffer = buffer
+    source.connect(context.destination)
+    source.start()
 }

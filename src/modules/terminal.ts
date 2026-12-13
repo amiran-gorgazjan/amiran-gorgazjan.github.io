@@ -44,25 +44,26 @@ const dangerouslyPrintHTML = (html: string, { replace = false } = {}) => {
     }, 100);
 };
 
-// replaces the innerHTML with the new lines
-// each line has a DIV with an id of line-<index>
-// if the line is exactly the same as the previous one, it won't be replaced
-// Order must always be the same and all the lines must be present every render
+// Each frame replaces the previous one, reusing unchanged rows.
 const lastLines: string[] = [];
 const optimisedDangerousLinePrint = (lines : string[] = []) => {
+    while (lastLines.length > lines.length) {
+        lastLines.pop();
+        outputEl.querySelector(`#line-${lastLines.length}`)?.remove();
+    }
+
     lines.forEach((line, index) => {
         if (lastLines[index] === line) {
             return;
         }
 
-        const maybeLineEl = outputEl.querySelector(`#line-${index}`);
-
-        if (maybeLineEl) {
-            maybeLineEl.innerHTML = line;
-        } else {
-            outputEl.innerHTML += `<div id="line-${index}">${line}</div>`;
+        let row = outputEl.querySelector(`#line-${index}`);
+        if (!row) {
+            row = document.createElement('div');
+            row.id = `line-${index}`;
+            outputEl.append(row);
         }
-
+        row.innerHTML = line;
         lastLines[index] = line;
     });
 }

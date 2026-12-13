@@ -73,10 +73,10 @@ export function caveToWalls(caveLayer: Layer) {
                 continue
             }
 
-            const top = getValueAt(caveLayer, x, y - 1)
-            const bottom = getValueAt(caveLayer, x, y + 1)
-            const left = getValueAt(caveLayer, x - 1, y)
-            const right = getValueAt(caveLayer, x + 1, y)
+            const top = getValueAt(caveLayer, x, y - 1) ?? CAVE
+            const bottom = getValueAt(caveLayer, x, y + 1) ?? CAVE
+            const left = getValueAt(caveLayer, x - 1, y) ?? CAVE
+            const right = getValueAt(caveLayer, x + 1, y) ?? CAVE
 
             const key = [top, left, right, bottom].join('')
 

@@ -1,135 +1,131 @@
-import { createMonster, setPosition, Position } from "/modules/games/koobas/entities"
-import { createLayer, setValueAt, getValueAt, Layer } from "/modules/games/koobas/layers"
-import { MOUNTAIN, WIDTH, HEIGHT, CAVE } from "/modules/games/koobas/enums"
+import { createMonster, type Monster, type Position } from './entities'
+import { createLayer, setValueAt, getValueAt, type Layer } from './layers'
+import { MOUNTAIN, WIDTH, HEIGHT, CAVE } from './enums'
 
-export function createCaveLayer() {
+export type Cave = { layer: Layer, start: Position, end: Position }
+
+export const directions = {
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+}
+const steps = Object.values(directions)
+
+// Mulberry32, with an independent stream for each floor.
+export function floorRandom(seed: number, floor: number) {
+    let state = (seed + Math.imul(floor - 1, 0x9e3779b9)) >>> 0
+    return () => {
+        state = (state + 0x6d2b79f5) >>> 0
+        let t = Math.imul(state ^ (state >>> 15), state | 1)
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+}
+
+function carve(random: () => number) {
     const layer = createLayer(MOUNTAIN)
-    let startX = Math.floor(Math.random() * WIDTH)
-    let startY = Math.floor(Math.random() * HEIGHT)
-    let x = startX
-    let y = startY
-
+    const start = {
+        x: 1 + Math.floor(random() * (WIDTH - 2)),
+        y: 1 + Math.floor(random() * (HEIGHT - 2)),
+    }
+    let { x, y } = start
+    let previous: Position | undefined
+    const straightness = 0.2 + random() * 0.6
     setValueAt(layer, x, y, CAVE)
 
-    let steps = 0
-    let maxSteps = 1000
-    let prevDirection: Position | null = null
-    const straightness = Math.random()
-
-    while (true) {
-        const direction = getRandomDirection(prevDirection, straightness)
-        const newX = x + direction.x
-        const newY = y + direction.y
-
-        if (newX >= 1 && newX < WIDTH - 1 && newY >= 1 && newY < HEIGHT - 1) {
-            x = newX
-            y = newY
-            setValueAt(layer, x, y, CAVE)
-
-            if (++steps >= maxSteps) {
-                break
-            }
-
-            if (Math.abs(x - startX) >= WIDTH * 0.8) {
-                break
-            }
-        }
-        
-        prevDirection = direction
+    for (let i = 0; i < 1000; i++) {
+        const choices = steps.filter(d =>
+            x + d.x > 0 && x + d.x < WIDTH - 1 &&
+            y + d.y > 0 && y + d.y < HEIGHT - 1
+        )
+        const direction: Position = previous && choices.includes(previous) && random() < straightness
+            ? previous
+            : choices[Math.floor(random() * choices.length)]
+        x += direction.x
+        y += direction.y
+        previous = direction
+        setValueAt(layer, x, y, CAVE)
+        if (Math.abs(x - start.x) >= WIDTH * 0.8) break
     }
 
-    while (removeSingleWalls(layer) > 0) {
-        // Keep removing single walls until there are none left
-        continue
-    }
-
-    return { layer, start: { x: startX, y: startY }, end: { x, y } }
-}
-
-export function removeSingleWalls(layer: Layer) {
-    let numRemoved = 0
-
-    for (let x = 1; x < WIDTH - 1; x++) {
-        for (let y = 1; y < HEIGHT - 1; y++) {
-            const value = getValueAt(layer, x, y)
-
-            if (value === MOUNTAIN) {
-                const neighbors = [
-                    getValueAt(layer, x, y - 1), // Up
-                    getValueAt(layer, x, y + 1), // Down
-                    getValueAt(layer, x - 1, y), // Left
-                    getValueAt(layer, x + 1, y), // Right
-                ]
-
-                if (neighbors.filter(neighbor => neighbor === MOUNTAIN).length <= 1) {
+    // Each pass either opens at least one tile or terminates.
+    let changed
+    do {
+        changed = false
+        for (let x = 1; x < WIDTH - 1; x++) {
+            for (let y = 1; y < HEIGHT - 1; y++) {
+                if (getValueAt(layer, x, y) !== MOUNTAIN) continue
+                const open = steps.filter(d => getValueAt(layer, x + d.x, y + d.y) === CAVE)
+                if (open.length >= 3) {
                     setValueAt(layer, x, y, CAVE)
-                    numRemoved++
+                    changed = true
                 }
             }
         }
-    }
-
-    return numRemoved
+    } while (changed)
+    return { layer, start }
 }
 
-export const directions = [
-    { x: -1, y: 0 }, // Left
-    { x: 1, y: 0 },  // Right
-    { x: 0, y: -1 }, // Up
-    { x: 0, y: 1 }   // Down
-]
+// Breadth-first order gives the longest shortest walk after wall cleanup.
+function farthestTile(layer: Layer, start: Position) {
+    const queue = [start]
+    const distances = new Int16Array(layer.length).fill(-1)
+    distances[start.y * WIDTH + start.x] = 0
+    for (let i = 0; i < queue.length; i++) {
+        const tile = queue[i]
+        for (const step of steps) {
+            const x = tile.x + step.x
+            const y = tile.y + step.y
+            const index = y * WIDTH + x
+            if (getValueAt(layer, x, y) !== CAVE || distances[index] !== -1) continue
+            distances[index] = distances[tile.y * WIDTH + tile.x] + 1
+            queue.push({ x, y })
+        }
+    }
+    const end = queue[queue.length - 1]
+    return { end, distance: distances[end.y * WIDTH + end.x] }
+}
 
-export function getRandomDirection(prevDirection: Position | null, straightness = 0.5) {
-    if (prevDirection && Math.random() > straightness) {
-        return prevDirection
+export function createCaveLayer(random: () => number): Cave {
+    for (let attempt = 0; attempt < 4; attempt++) {
+        const { layer, start } = carve(random)
+        const { end, distance } = farthestTile(layer, start)
+        if (distance >= 30) return { layer, start, end }
     }
 
-    let availableDirections = directions.filter(direction => {
-        if (!prevDirection) return true
+    // A guaranteed corridor even for a degenerate random stream.
+    const layer = createLayer(MOUNTAIN)
+    const y = Math.floor(HEIGHT / 2)
+    for (let x = 1; x < WIDTH - 1; x++) {
+        for (let row = y - 1; row <= y + 1; row++) setValueAt(layer, x, row, CAVE)
+    }
+    return { layer, start: { x: 1, y }, end: { x: WIDTH - 2, y: y + 1 } }
+}
 
-        return direction.x !== -prevDirection.x && direction.y !== -prevDirection.y
+function distance(a: Position, b: Position) {
+    return Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+}
+
+export function createMonsters(cave: Cave, floor: number, random: () => number) {
+    const candidates: Position[] = []
+    cave.layer.forEach((value, index) => {
+        if (value !== CAVE) return
+        const tile = { x: index % WIDTH, y: Math.floor(index / WIDTH) }
+        if (distance(tile, cave.start) >= 10 && distance(tile, cave.end) > 0) candidates.push(tile)
     })
 
-    return availableDirections[Math.floor(Math.random() * availableDirections.length)]
-}
-
-const calculateDistance = (x1: number, y1: number, x2: number, y2: number) => Math.abs(x2 - x1) + Math.abs(y2 - y1);
-
-export const createMonsters = function (caveLayerResult: ReturnType<typeof createCaveLayer>, currentLevel = 1) {
-    const MIN_DISTANCE = 5;
-    const MIN_DISTANCE_TO_START = 10;
-    const MAX_MONSTERS = 50;
-    const monsters = [];
-
-    // Randomly select positions for N monsters
-    for (let i = 0; i < MAX_MONSTERS; i++) {
-        const x = Math.floor(Math.random() * WIDTH);
-        const y = Math.floor(Math.random() * HEIGHT);
-
-        if (getValueAt(caveLayerResult.layer, x, y) === CAVE) {
-            const distToStart = calculateDistance(x, y, caveLayerResult.start.x, caveLayerResult.start.y);
-
-            let valid = true;
-
-            for (const monster of monsters) {
-                const distToMonster = calculateDistance(x, y, monster.position.x, monster.position.y);
-
-                if (
-                    distToMonster < MIN_DISTANCE ||
-                    distToStart < MIN_DISTANCE_TO_START
-                ) {
-                    valid = false;
-                    break;
-                }
-            }
-
-            if (valid) {
-                const monster = createMonster();
-                setPosition(monster, { x, y });
-                monsters.push(monster);
-            }
-        }
+    const monsters: Monster[] = []
+    const target = Math.max(1, Math.round(candidates.length / 55)) + Math.min(3, Math.floor((floor - 1) / 3))
+    while (candidates.length && monsters.length < target) {
+        const index = Math.floor(random() * candidates.length)
+        const tile = candidates[index]
+        candidates[index] = candidates[candidates.length - 1]
+        candidates.pop()
+        if (monsters.some(m => distance(m.position, tile) < 5)) continue
+        const monster = createMonster(random)
+        monster.position = tile
+        monsters.push(monster)
     }
-
-    return monsters;
-};
+    return monsters
+}

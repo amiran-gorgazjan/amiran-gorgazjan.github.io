@@ -110,46 +110,41 @@ export function illuminate(fogLayer: Layer, caveLayer: Layer, position: Position
     }
 }
 
-export function renderLayersAsLines(layers: Layer[] = [], visibilityLayer: Layer | null = null) {
+export function renderLayersAsLines(
+    layers: Layer[],
+    visibilityLayer: Layer,
+    viewport: { x: number, y: number, width: number, height: number },
+) {
     const mergedLayers = mergeLayers(layers)
 
     let lines = []
 
-    for (let y = 0; y < HEIGHT; y++) {
+    for (let y = viewport.y; y < viewport.y + viewport.height; y++) {
         let line = ''
 
         let previousColor = null
         let previousOpacity = null
 
-        for (let x = 0; x < WIDTH; x++) {
+        for (let x = viewport.x; x < viewport.x + viewport.width; x++) {
             const value = getValueAt(mergedLayers, x, y)
 
             if (value === undefined) {
                 throw new Error(`Value at ${x}, ${y} is undefined`)
             }
 
-            let styleOnLayer : Style = getGraphic(value);
+            const style = getGraphic(value)
+            const opacity = getValueAt(visibilityLayer, x, y) === FOG ? 0.2 : 1
 
-            const visibility = visibilityLayer ? getValueAt(visibilityLayer, x, y) : TRANSPARENT
-            const style = {
-                ...styleOnLayer,
-                opacity: visibility === FOG ? 0.2 : 1,
-            }
-
-            if (!style) {
-                throw new Error(`Unknown graphic: ${value}`)
-            }
-
-            if (style.color !== previousColor || style.opacity !== previousOpacity) {
+            if (style.color !== previousColor || opacity !== previousOpacity) {
                 if (previousColor !== null) {
                     line += '</span>'
                 }
 
-                line += `<span style="color: ${style.color}; opacity: ${style.opacity}">`
+                line += `<span style="color: ${style.color}; opacity: ${opacity}">`
             }
 
             previousColor = style.color
-            previousOpacity = style.opacity
+            previousOpacity = opacity
             line += style.glyph
         }
 

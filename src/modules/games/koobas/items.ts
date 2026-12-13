@@ -37,7 +37,7 @@ const ITEM = (glyph: string, name: string, description: string, props: Partial<I
 
 export const items = {
     'apple': ITEM('🍎', 'Apple', 'A delicious apple', {
-        onUse: { hp: 1, sound: 'apple-bite-1' },
+        onUse: { hp: 3, sound: 'apple-bite-1' },
         ...ATK(1),
     }),
     'health-potion': ITEM('🧪', 'Health potion', 'A potion that heals you', {
