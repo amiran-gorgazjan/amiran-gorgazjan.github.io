@@ -2,6 +2,8 @@ const { execFileSync } = require("node:child_process");
 const syntaxHighlight = require("@11ty/eleventy-plugin-syntaxhighlight");
 
 module.exports = function(eleventyConfig) {
+    eleventyConfig.setServerOptions({ port: 8081 });
+
     eleventyConfig.on('eleventy.before', () => {
         execFileSync("bun", ["run", "build-terminal"], { stdio: "inherit" });
         execFileSync("bun", ["run", "build-molecular-dynamics"], { stdio: "inherit" });

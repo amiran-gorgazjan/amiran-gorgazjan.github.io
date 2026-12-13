@@ -7,6 +7,8 @@ bun install
 bun run dev
 ```
 
+Open [localhost:8081](http://localhost:8081/) or the URL printed by Eleventy if the port is busy.
+
 Run `bun run build` to update the site files in `docs/`.
 
 ## Side projects

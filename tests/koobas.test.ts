@@ -129,7 +129,7 @@ test('lethal damage ends the turn with a death event', () => {
     expect(run.turn).toBe(1)
 })
 
-test('the opening frame contains only stats and the map, with the player in view', () => {
+test('the opening frame keeps the help shortcut in the header and the player in view', () => {
     const run = createRun(4294967295)
     const view = createView(run.cave)
     for (const [columns, rows] of [[80, 27], [40, 16], [28, 8], [12, 3]]) {
@@ -138,6 +138,8 @@ test('the opening frame contains only stats and the map, with the player in view
         expect(lines.every(line => line.length <= columns)).toBe(true)
         expect(lines.join('').match(/☺/g)).toHaveLength(1)
         const header = lines.slice(0, columns === 80 ? 1 : 2).join(' ')
+        expect(header).toContain(columns >= 28 ? '[h] Help' : '[h]')
+        expect(header).not.toContain('Move or attack')
         if (header.includes('Seed')) expect(header).toContain('Seed 4294967295')
         expect(lines.slice(columns === 80 ? 1 : 2).join('')).not.toMatch(/[a-z]/i)
     }

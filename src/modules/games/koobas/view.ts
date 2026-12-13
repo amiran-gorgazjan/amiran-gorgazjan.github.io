@@ -14,10 +14,18 @@ function status({ player, floor, turn, seed }: Run, width: number) {
     const stats = `${hp}  Apples ${apples}  Gold ${gold}`
     const progress = `Floor ${floor}  Turn ${turn}`
     const details = `${progress}  Seed ${seed}`
+    const hint = '[h] Help'
+    const fits = (line: string) => line.length + 2 + hint.length <= width
+    const withHelp = (line: string) => line.padEnd(width - hint.length) + hint
     const full = `${stats}    ${details}`
-    if (full.length <= width) return [full]
-    if (stats.length <= width) return [stats, details.length <= width ? details : progress]
-    return [`${hp}  ↑${floor}  T${turn}`.slice(0, width), `Apples ${apples}  $${gold}`.slice(0, width)]
+    if (fits(full)) return [withHelp(full)]
+    if (fits(stats)) return [withHelp(stats), details.length <= width ? details : progress]
+    if (stats.length <= width && fits(progress)) return [stats, withHelp(progress)]
+    const compact = `↑${floor} T${turn}`
+    return [
+        fits(hp) ? withHelp(hp) : `${hp} [h]`.slice(0, width),
+        `${compact}  ${apples}ტ $${gold}`.slice(0, width),
+    ]
 }
 
 export function logEntry(events: GameEvent[], run: Run) {

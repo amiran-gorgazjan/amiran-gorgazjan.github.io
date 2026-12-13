@@ -3,6 +3,28 @@ import { observeTerminalSize } from '../../terminal-size'
 import { loadAllSounds, playAudio } from './audio-player/audio-player'
 import { createRun, takeTurn, type Action, type GameEvent } from './game'
 import { createView, logEntry } from './view'
+import { createWindow, type WindowPage } from './window'
+
+const helpPages: [WindowPage, ...WindowPage[]] = [
+    {
+        title: 'Controls',
+        rows: [
+            ['← ↑ ↓ →', 'Move or attack'],
+            ['.', 'Wait one turn'],
+            ['a', 'Eat an apple'],
+            ['h', 'Toggle help'],
+            ['Ctrl+C', 'Leave the game'],
+        ],
+    },
+    {
+        title: 'The caves',
+        rows: [
+            ['☺', 'You. Each step takes a turn.'],
+            ['Ψ', 'Creatures move when you act. Step into one to attack.'],
+            ['↑', 'Find the stairs to climb to the next cave.'],
+        ],
+    },
+]
 
 function actionForKey(key: string): Action | undefined {
     switch (key) {
@@ -56,17 +78,25 @@ export function main({ params, clear, print, terminalEl, optimisedDangerousLineP
             rows = height
             render()
         })
+        const help = createWindow(terminalEl, 'Help', helpPages)
 
         function handleKey(event: KeyboardEvent) {
             if (event.ctrlKey && event.key.toLowerCase() === 'c') {
                 event.preventDefault()
                 terminalEl.removeEventListener('keydown', handleKey)
+                help.destroy()
                 disconnect()
                 print('^C')
                 resolve()
                 return
             }
             if (event.ctrlKey || event.altKey || event.metaKey || event.isComposing) return
+            if (event.key.toLowerCase() === 'h') {
+                event.preventDefault()
+                if (!event.repeat) help.toggle()
+                return
+            }
+            if (help.open) return
             const action = actionForKey(event.key)
             if (!action) return
             event.preventDefault()

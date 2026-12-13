@@ -32,6 +32,45 @@
     max-width: 81ch;
     margin-inline: auto;
 }
+.koobas-window {
+    position: fixed;
+    inset: auto;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    width: 43ch;
+    padding: 1em 2ch;
+    font: inherit;
+    font-size: clamp(1em, min(2cqw, 3cqh), 20px);
+    line-height: 1.4;
+    background: var(--editor);
+    color: #ddd;
+    border: 3px double #aaa;
+    border-radius: 0;
+    box-shadow: .5ch .5ch #0009;
+    overflow: auto;
+}
+.koobas-window::backdrop { background: #0006 }
+.koobas-window .window-title, .koobas-window nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1ch;
+    flex-wrap: wrap;
+    color: #aaa;
+}
+.koobas-window strong { color: #eee; font-weight: normal }
+.koobas-window dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .35em 2ch;
+    margin: 1em 0;
+}
+.koobas-window dt { color: #ff0; white-space: pre }
+.koobas-window dd { margin: 0 }
+.koobas-window nav { column-gap: 2ch }
+.koobas-window button { border-radius: 0; padding: 0; color: #ddd }
+.koobas-window button:last-child { margin-left: auto }
+.koobas-window button:disabled { color: #777; background: none; cursor: default }
+.koobas-window button:focus-visible { outline: 1px dotted #aaa; outline-offset: 2px }
 .command-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1ch }
 #cwd { color: #6cb6fa }
 #prompt { flex: 1; min-width: 8ch; outline: none }
