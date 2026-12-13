@@ -1,12 +1,14 @@
 import { seesPlayer, species, type Kind } from './entities'
-import { END, FOG, HEIGHT, PLAYER, SHOP, START, TRANSPARENT, WIDTH } from './enums'
+import { FOG, HEIGHT, TRANSPARENT, WIDTH } from './enums'
 import { stairsSealed, type DamageSource, type GameEvent, type Run } from './game'
-import { illuminate, renderLayersAsLines, STYLE } from './graphics'
+import { camera, createLandscape, illuminate } from './graphics'
 import { caveToWalls } from './graphics-cave-to-walls'
 import { items, offers, shortcutKeys, shortcutNames, sight } from './items'
 import { indexOf } from './paths'
-import { createLayer, getValueAt, mergeLayers, setValueAt } from './layers'
+import { createLayer } from './layers'
 import { replaceDeepWallsWithPathTiles } from './procedural-cleanup'
+import { lastFloor } from './world'
+import type { Cell } from './scenery'
 import type { Cave } from './procedural'
 
 function status({ player, floor, turn }: Run, width: number, health: string) {
@@ -41,7 +43,8 @@ function shortcutBar({ player }: Run, width: number) {
             `[${key}] ${name} ×${count}`, `[${key}] ${name.slice(0, 3)}×${count}`,
             `[${key}]${short}×${count}`, `[${key}]${short}${count}`, `${key}${short}${count}`, `${key}${short}`,
         ]
-        return (labels.find(label => label.length < size) ?? key + items[item].glyph).padEnd(size)
+        const slot = labels.find(label => label.length < size) ?? key + items[item].glyph
+        return `<span class="${count ? 'bound' : 'empty'}">${slot.padEnd(size)}</span>`
     }).join('').trimEnd()
 }
 
@@ -49,10 +52,13 @@ function hud(run: Run, width: number) {
     const { health, maxHealth } = run.player
     const hp = `HP ${health}/${maxHealth}`
     const color = health < 3 ? '#f65' : health < 6 ? '#ff0' : '#9e9'
-    const lines = status(run, width, hp)
-    lines[0] = lines[0].replace(hp, `<span style="color: ${color}">${hp}</span>`)
-    lines.push(shortcutBar(run, width))
-    return lines
+    const bar = width >= 74 ? '  ' + '▰'.repeat(health) + '▱'.repeat(maxHealth - health) : ''
+    const lines = status(run, width, hp + bar)
+    const hpClass = health < 3 ? 'critical' : 'vital'
+    lines[0] = lines[0].replace(hp + bar, `<span class="${hpClass}" style="color: ${color}">${hp + bar}</span>`)
+    const header = lines.map(line => line.replace(/\[[ih]\]/g, '<span class="key">$&</span>'))
+    header.push(`<span class="slots">${shortcutBar(run, width)}</span>`)
+    return header
 }
 
 function creatureLabel(kind: Kind) {
@@ -125,20 +131,28 @@ export function creatureRows(encountered: ReadonlySet<Kind>): [string, string][]
         : ['?', 'Unencountered creature'])
 }
 
-function origin(center: number, size: number, limit: number) {
-    return Math.max(0, Math.min(center - Math.floor(size / 2), limit - size))
+function rule(width: number, floor: number, top: boolean, boss = '') {
+    const progress = Array.from({ length: lastFloor }, (_, i) => i < floor ? '◆' : '◇').join(' ')
+    const center = top ? '╴ ◈ ╶' : boss ? ` ${boss} ` : progress
+    const left = Math.floor((width - center.length) / 2) - 1
+    const right = width - center.length - left - 2
+    return `<span class="frieze${boss ? ' boss' : ''}">${top ? '╭' : '╰'}${'─'.repeat(left)}<span>${center}</span>${'─'.repeat(right)}${top ? '╮' : '╯'}</span>`
+}
+
+function logLine(text: string, last: boolean) {
+    const tone = !last ? 'past' : /Slam|HP −|Poison|Spikes/.test(text) ? 'danger'
+        : text.includes('HP +') ? 'healing' : /gold|^\+/.test(text) ? 'treasure' : 'recent'
+    return `<span class="${tone}">${text || ' '}</span>`
 }
 
 export function createView(cave: Cave, encountered = new Set<Kind>()) {
     const { layer, start, end } = cave
     const walls = caveToWalls(replaceDeepWallsWithPathTiles(layer, start.x, start.y))
-    const terrain = mergeLayers([layer, walls])
-    setValueAt(terrain, start.x, start.y, START)
     const memory = createLayer(FOG)
+    const landscape = createLandscape(walls, memory)
 
-    return (run: Run, log: string[], columns: number, rows: number) => {
+    return (run: Run, log: string[], columns: number, rows: number, events: GameEvent[] = []) => {
         const { player, monsters } = run
-        const { x, y } = player.position
         const visible = createLayer(FOG)
         illuminate(visible, layer, player.position, sight(player))
         for (let i = 0; i < visible.length; i++) {
@@ -148,56 +162,63 @@ export function createView(cave: Cave, encountered = new Set<Kind>()) {
         const width = Math.min(WIDTH, Math.max(1, columns))
         const header = hud(run, width).slice(0, Math.max(0, rows - 1))
         const logRows = Math.min(2, Math.max(0, rows - header.length - 1))
-        const height = Math.min(HEIGHT, Math.max(1, rows - header.length - logRows))
-        const left = origin(x, width, WIDTH)
-        const top = origin(y, height, HEIGHT)
-        const finds = createLayer()
+        const frame = rows >= 21 && width >= 28
+        const height = Math.min(HEIGHT, Math.max(1, rows - header.length - logRows - (frame ? 2 : 0)))
+        const view = camera(player.position, width, height)
+        const objects = new Map<number, Cell>()
+        objects.set(indexOf(start), { glyph: '↓', color: '#b7c9da' })
         for (const [tile, { item: id }] of run.ground) {
             const item = items[id]
-            const color = id === 'gold-coin' ? '#ff0' : item.kind === 'relic' ? '#e9f'
-                : item.kind === 'supply' || item.kind === 'resource' ? '#9e9' : '#9df'
-            finds[tile] = STYLE(item.glyph, color)
+            const color = id === 'gold-coin' || id === 'key' ? '#ffd478' : item.kind === 'relic' ? '#ec9cff'
+                : item.kind === 'supply' ? '#8effaa' : item.kind === 'resource' ? '#deeeff' : '#72daff'
+            objects.set(tile, { glyph: item.glyph, color, effect: 'loot' })
         }
-        setValueAt(finds, end.x, end.y, stairsSealed(run) ? STYLE('+', '#fc6') : END)
-        for (const tile of run.traps) finds[tile] = STYLE('^', '#fc6')
-        if (run.merchant) finds[run.merchant.tile] = SHOP
-        if (run.chest) finds[run.chest.tile] = STYLE('▣', '#fc6')
-        const entities = createLayer()
+        objects.set(indexOf(end), { glyph: stairsSealed(run) ? '+' : '↑', color: '#ffde82', effect: 'beacon' })
+        for (const tile of run.traps) objects.set(tile, { glyph: '^', color: '#ff8664', effect: 'rim' })
+        if (run.merchant) objects.set(run.merchant.tile, { glyph: 'S', color: '#64ffda', effect: 'beacon' })
+        if (run.chest) objects.set(run.chest.tile, { glyph: '▣', color: '#ffcc61', effect: 'beacon' })
         for (const index of run.webs) {
-            if (visible[index] !== FOG) entities[index] = STYLE('#', '#bdadcc')
+            if (visible[index] !== FOG) objects.set(index, { glyph: '#', color: '#e8bdf5' })
         }
         let boss = ''
         let danger = false
         for (const monster of monsters) {
             if (monster.warning.length) {
                 for (const tile of monster.warning) {
-                    if (visible[tile] !== FOG) entities[tile] = STYLE('×', '#f65')
+                    if (visible[tile] !== FOG) objects.set(tile, { glyph: '×', color: '#ff6154', effect: 'warning' })
                 }
                 danger = monster.warning.includes(indexOf(player.position))
                 if (danger) boss = '× Slam'
             }
             const { x, y } = monster.position
-            if (x < left || x >= left + width || y < top || y >= top + height) continue
-            if (getValueAt(visible, x, y) === FOG) continue
+            if (x < view.x || x >= view.x + view.width || y < view.y || y >= view.y + view.height) continue
+            const tile = indexOf(monster.position)
+            if (visible[tile] === FOG) continue
             encountered.add(monster.kind)
-            if (monster.kind === 'golem') {
+            const golem = monster.kind === 'golem'
+            if (golem) {
                 const warning = monster.warning.length ? '× Slam  ' : ''
                 boss = `${warning}${creatureLabel(monster.kind)} ${monster.health}/${monster.maxHealth}`
             }
             const alert = monster.lastSeen || seesPlayer(monster, player, layer)
-            setValueAt(entities, x, y, STYLE(species[monster.kind].glyph, monster.distracted ? '#ca9' : alert ? '#f65' : '#b66'))
+            const color = monster.distracted ? '#c1aa91' : alert ? '#ff615e' : '#ed969a'
+            objects.set(tile, { glyph: species[monster.kind].glyph, color, effect: golem ? 'titan' : alert ? 'foe' : '' })
         }
 
-        setValueAt(entities, x, y, danger ? STYLE('☺', '#f65') : PLAYER)
-        const map = renderLayersAsLines([terrain, finds, memory, entities], visible, {
-            x: left, y: top, width, height,
-        })
-        const recent = logRows ? (boss ? [...log, boss] : log).slice(-logRows) : []
+        const color = danger ? '#ff6958' : player.poison ? '#caff66' : player.lantern && player.oil ? '#fff5a9' : '#cde4ff'
+        objects.set(indexOf(player.position), { glyph: '☺', color, effect: danger ? 'hero warning' : 'hero' })
+        const map = landscape(run, visible, objects, view, events)
+        if (frame) {
+            map.unshift(rule(width, run.floor, true))
+            map.push(rule(width, run.floor, false, boss))
+        }
+        const recent = logRows ? (boss && !frame ? [...log, boss] : log).slice(-logRows) : []
         const last = recent.at(-1)
         if (last && logRows === 2 && last.length > width) {
             const split = last.lastIndexOf(' ', width)
             if (split > 0) recent.splice(0, recent.length, last.slice(0, split), last.slice(split + 1).trimStart())
         }
-        return [...header, ...map, ...recent.map(line => line.slice(0, width))]
+        while (recent.length < logRows) recent.push('')
+        return [...header, ...map, ...recent.map((line, i) => logLine(line.slice(0, width), i === logRows - 1 || !recent[1]))]
     }
 }

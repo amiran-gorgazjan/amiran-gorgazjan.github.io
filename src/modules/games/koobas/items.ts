@@ -6,7 +6,7 @@ export const items = {
     apple: { glyph: 'ტ', name: 'Apple', kind: 'supply', heal: 3, price: 3 },
     'health-potion': { glyph: '!', name: 'Health potion', kind: 'supply', heal: 5, price: 5 },
     antidote: { glyph: '!', name: 'Antidote', kind: 'supply', effect: 'Cure poison', price: 2 },
-    oil: { glyph: '¡', name: 'Lantern oil', kind: 'supply', sight: 4, turns: 30, price: 3 },
+    oil: { glyph: '¡', name: 'Lantern oil', kind: 'supply', sight: 4, turns: 100, price: 3 },
     stone: { glyph: '•', name: 'Stone', kind: 'resource', damage: 1, range: 5, noise: 6, turns: 3, price: 1 },
     'gold-coin': { glyph: '$', name: 'Gold', kind: 'resource', effect: 'Currency', price: 1 },
     key: { glyph: '¬', name: 'Key', kind: 'supply', effect: 'Locked chest', price: 4 },

@@ -1,79 +1,10 @@
-import {
-    WIDTH, HEIGHT, MOUNTAIN, TRANSPARENT, CAVE, START,
-    END, PLAYER, APPLE, GOLD, FOG, SHOP
-} from '/modules/games/koobas/enums';
-import { getValueAt, setValueAt, mergeLayers, Layer } from '/modules/games/koobas/layers';
-import { Position } from '/modules/games/koobas/entities';
-
-export type Style = {
-    '@type': 'style',
-    glyph: string,
-    color: string,
-    opacity?: number,
-}
-
-function isStyle(value: unknown): value is Style {
-    return (
-        typeof value === 'object' && value !== null &&
-        '@type' in value && value['@type'] === 'style'
-    )
-}
-
-export function STYLE(glyph: string, color: string, opacity = 1): Style {
-    return { '@type': 'style', glyph, color, opacity }
-}
-
-export const graphics = {
-    'UNKNOWN': STYLE('�', '#fff'),
-    [TRANSPARENT]: STYLE(' ', 'transparent'),
-    [CAVE]: STYLE('░', '#333'),
-    [MOUNTAIN]: STYLE('█', '#ccc'),
-    [START]: STYLE('↓', '#777'),
-    [END]: STYLE('↑', '#ff0'),
-    [PLAYER]: STYLE('☺', '#ff0'),
-    [APPLE]: STYLE('ტ', '#f00'),
-    [GOLD]: STYLE('$', '#ff0'),
-    [FOG]: STYLE(' ', '#222'),
-    [SHOP]: STYLE('S', '#0ff'),
-    '▫': STYLE('█', '#ccc'),
-    '╔': STYLE('╔', '#ccc'),
-    '╗': STYLE('╗', '#ccc'),
-    '╚': STYLE('╚', '#ccc'),
-    '╝': STYLE('╝', '#ccc'),
-    '╦': STYLE('╦', '#ccc'),
-    '╩': STYLE('╩', '#ccc'),
-    '╠': STYLE('╠', '#ccc'),
-    '╣': STYLE('╣', '#ccc'),
-    '╬': STYLE('╬', '#ccc'),
-    '═': STYLE('═', '#ccc'),
-    '║': STYLE('║', '#ccc'),
-    '╨': STYLE('╨', '#ccc'),
-    '╥': STYLE('╥', '#ccc'),
-    '╞': STYLE('╞', '#ccc'),
-    '╡': STYLE('╡', '#ccc'),
-} satisfies Record<any, Style>
-
-export type GraphicName = keyof typeof graphics
-
-export function isGraphicName(name: unknown): name is GraphicName {
-    if (typeof name !== 'string' && typeof name !== 'number') {
-        return false
-    }
-
-    return name in graphics
-}
-
-export function getGraphic(value?: unknown): Style {
-    if (isStyle(value)) {
-        return value
-    }
-
-    if (!isGraphicName(value)) {
-        return getGraphic('UNKNOWN')
-    }
-
-    return graphics[value]
-}
+import { WIDTH, HEIGHT, MOUNTAIN, TRANSPARENT, FOG } from './enums'
+import { getValueAt, setValueAt, type Layer } from './layers'
+import type { Position } from './entities'
+import type { GameEvent, Run } from './game'
+import { sight } from './items'
+import { randomAt } from './random'
+import { depths, panorama, type Cell } from './scenery'
 
 export function illuminate(fogLayer: Layer, caveLayer: Layer, position: Position, visibility = 5) {
     for (let angle = 0; angle < 360; angle += 1) {
@@ -109,51 +40,120 @@ export function illuminate(fogLayer: Layer, caveLayer: Layer, position: Position
     }
 }
 
-export function renderLayersAsLines(
-    layers: Layer[],
-    visibilityLayer: Layer,
-    viewport: { x: number, y: number, width: number, height: number },
-) {
-    const mergedLayers = mergeLayers(layers)
+export type Camera = { x: number, y: number, width: number, height: number, stride: number }
 
-    let lines = []
-
-    for (let y = viewport.y; y < viewport.y + viewport.height; y++) {
-        let line = ''
-
-        let previousColor = null
-        let previousOpacity = null
-
-        for (let x = viewport.x; x < viewport.x + viewport.width; x++) {
-            const value = getValueAt(mergedLayers, x, y)
-
-            if (value === undefined) {
-                throw new Error(`Value at ${x}, ${y} is undefined`)
-            }
-
-            const style = getGraphic(value)
-            const opacity = getValueAt(visibilityLayer, x, y) === FOG ? 0.2 : 1
-
-            if (style.color !== previousColor || opacity !== previousOpacity) {
-                if (previousColor !== null) {
-                    line += '</span>'
-                }
-
-                line += `<span style="color: ${style.color}; opacity: ${opacity}">`
-            }
-
-            previousColor = style.color
-            previousOpacity = opacity
-            line += style.glyph
-        }
-
-        if (previousColor !== null) {
-            line += '</span>'
-        }
-
-        lines.push(line)
+// Keep a tile square on wider terminals. All output still occupies one text grid.
+export function camera(center: Position, columns: number, height: number): Camera {
+    const stride = columns >= 44 ? 2 : 1
+    const width = Math.floor(columns / stride)
+    return {
+        x: center.x - Math.floor(width / 2),
+        y: center.y - Math.floor(height / 2),
+        width, height, stride,
     }
-
-    return lines
 }
 
+function line(cells: Cell[]) {
+    let html = ''
+    for (let i = 0; i < cells.length;) {
+        const { glyph, color, effect } = cells[i++]
+        let text = glyph
+        while (i < cells.length && cells[i].color === color && cells[i].effect === effect) {
+            text += cells[i++].glyph
+        }
+        // Keep fallback fonts (particularly symbols) from displacing the next column.
+        if (!color) html += text
+        else html += `<span class="k-cell ${effect ?? ''}" style="width:${text.length}ch;color:${color}">${text}</span>`
+    }
+    return html
+}
+
+export function openingScene(width: number, height: number) {
+    const sky = panorama(width, height)
+    return Array.from({ length: height }, (_, y) =>
+        line(Array.from({ length: width }, (_, x) => sky[y * width + x] ?? blank)))
+}
+
+const blank = { glyph: ' ', color: '' }
+const moonlight = ['#e1f4ff', '#a8daff', '#77b9ff', '#518ee1', '#3e69a9', '#274677']
+const oil = ['#fffddd', '#fcf2aa', '#f9e482', '#d0af61', '#af8d5a', '#8e7048']
+const cold = ['#a7c7ff', '#81a7df', '#5a81bb', '#375880', '#293f6b', '#1d335a']
+
+function impact(events: GameEvent[]) {
+    if (events.some(e => e.type === 'ascend' || e.type === 'lantern')) return 'flare'
+    if (events.some(e => e.type === 'slam')) return 'quake'
+    if (events.some(e => e.type === 'hit')) return 'wound'
+    if (events.some(e => e.type === 'eat' || e.type === 'drink' || e.type === 'fang')) return 'heal'
+    if (events.some(e => e.type === 'kill' || e.type === 'unlock')) return 'burst'
+    if (events.some(e => e.type === 'pickup' || e.type === 'buy')) return 'spark'
+    if (events.some(e => e.type === 'attack' || e.type === 'block')) return 'strike'
+    return ''
+}
+
+// Join horizontal strokes across the spacing between two wall tiles.
+const horizontal = '╔╚╦╩╠╬═╞'
+
+export function createLandscape(walls: Layer, memory: Layer) {
+    return (run: Run, visible: Layer, objects: Map<number, Cell>, view: Camera, events: GameEvent[]) => {
+        const { x, y, width, height, stride } = view
+        const { player, floor } = run
+        const { ink } = depths[floor - 1]
+        const light = !player.lantern ? cold : player.oil ? oil : moonlight
+        const radius = sight(player)
+        const pulse = run.turn === 0 ? 'flare' : impact(events)
+        const reach = pulse === 'flare' ? radius + 1 : pulse === 'quake' ? 7 : 3.5
+        const lines: string[] = []
+        const known = (x: number, y: number) => getValueAt(memory, x, y) === TRANSPARENT
+        for (let row = 0; row < height; row++) {
+            const cells: Cell[] = []
+            const ty = y + row
+            for (let col = 0; col < width; col++) {
+                const tx = x + col
+                if (!known(tx, ty)) {
+                    cells.push(blank)
+                    if (stride === 2) cells.push(blank)
+                    continue
+                }
+
+                const tile = ty * WIDTH + tx
+                const dim = visible[tile] === FOG
+                const distance = Math.hypot(tx - player.position.x, ty - player.position.y)
+                const falloff = distance / radius
+                const grain = randomAt(run.seed, tile)
+                const wall = walls[tile]
+                const object = objects.get(tile)
+                // Alternate the class so identical consecutive impacts replay on cached rows.
+                const wave = pulse && !dim && distance < reach
+                    ? `${pulse} ring-${Math.min(8, Math.floor(distance))} beat-${run.turn % 2}` : ''
+                const broad = stride === 2
+                const lit = !dim && falloff < .58
+                const flame = lit && light === oil ? 'flame ' : ''
+                const shade = dim ? '#152137' : lit ? light[Math.floor(falloff * light.length / .58)] :
+                    falloff < .84 ? ink[2] : ink[1]
+                const adjacent = broad && known(tx + 1, ty)
+                if (object) {
+                    const effect = [object.effect, broad ? 'wide' : '', object.effect?.includes('warning') ? '' : wave]
+                        .filter(Boolean).join(' ')
+                    cells.push(dim ? { glyph: object.glyph, color: '#728ca8' } : { ...object, effect })
+                } else if (wall !== TRANSPARENT) {
+                    const glyph = wall === '▫' ? '▓' : String(wall)
+                    const color = dim ? '#486380' : falloff < .36 ? light[1] : falloff < .73 ? ink[4] : ink[3]
+                    cells.push({ glyph, color, effect: dim ? '' : 'rim ' + flame + wave })
+                } else {
+                    const glyph = dim ? '·' : grain < .09 ? '∴' : grain < .2 ? '⠄' : grain < .34 ? '·' : '░'
+                    const effect = lit && falloff < .35 ? 'ember ' : ''
+                    cells.push({ glyph, color: dim ? '#31455e' : shade, effect: effect + flame + wave })
+                }
+                if (!broad) continue
+                if (adjacent && horizontal.includes(String(wall))) {
+                    cells.push({ glyph: '═', color: cells.at(-1)!.color, effect: flame + wave })
+                } else if (adjacent && wall === TRANSPARENT && walls[tile + 1] === TRANSPARENT &&
+                    !object && !objects.has(tile + 1)) {
+                    cells.push({ glyph: '░', color: shade, effect: 'grain ' + flame + wave })
+                } else cells.push(blank)
+            }
+            lines.push(line(cells))
+        }
+        return lines
+    }
+}

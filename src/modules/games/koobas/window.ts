@@ -18,6 +18,27 @@ export type WindowDetail = { text: string, tone?: 'gain' | 'loss' }
 
 export type WindowAction = { key: string, label: string, run: () => void, disabled?: boolean }
 
+const banners: Record<string, string[]> = {
+    Koobas: [
+        '█  █ ▄██▄ ▄██▄ ███▄ ▄██▄ ▄██▀',
+        '█▄█▀ █  █ █  █ █▄▄▀ █  █ ▀▄▄ ',
+        '█ ▀█ █  █ █  █ █  █ █▀▀█   ▀█',
+        '▀  ▀ ▀██▀ ▀██▀ ▀▀▀  ▀  ▀ ▀██▀',
+    ],
+    Death: [
+        '    ▄█████▄    ',
+        '─╴ █ ▀ █ ▀ █ ╶─',
+        '   ▀█▄ ▴ ▄█▀   ',
+        '     ▀▐▌▀     ',
+    ],
+    Victory: [
+        '   ·    ╷    ·   ',
+        '  ╲  ▄█████▄  ╱  ',
+        ' ── ▐███████▌ ── ',
+        '▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀',
+    ],
+}
+
 export function createWindow(
     terminal: HTMLElement, title: string, pages: [WindowPage, ...WindowPage[]],
     actions?: WindowAction[],
@@ -38,6 +59,17 @@ export function createWindow(
             <button type="button" aria-label="Previous page">← Prev</button>
             <button type="button" aria-label="Next page">Next →</button>
         </nav>`
+    if (banners[title]) {
+        const banner = document.createElement('div')
+        banner.className = 'window-banner'
+        banner.setAttribute('aria-hidden', 'true')
+        for (const line of banners[title]) {
+            const row = document.createElement('div')
+            row.textContent = line
+            banner.append(row)
+        }
+        dialog.prepend(banner)
+    }
     const [previous, next] = dialog.querySelectorAll('button')
     const list = dialog.querySelector('dl')!
     const menu = dialog.querySelector<HTMLElement>('.window-menu')!

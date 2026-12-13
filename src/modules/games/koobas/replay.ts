@@ -8,7 +8,7 @@ export function parseLaunch(params: string[]) {
     const daily = params[0] === '--daily'
     if (daily && params.length === 1) return { seed: dailySeed(), daily, choose: false }
     let seed: number | undefined
-    let choose = false
+    let choose = params.length === 0
     for (let i = 0; i < params.length; i++) {
         if (params[i] === '--start' && !choose) choose = true
         else if (params[i] === '--seed' && seed === undefined) {

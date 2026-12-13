@@ -7,6 +7,7 @@ import { itemNames, items, pack, sight, type ItemName } from '../src/modules/gam
 import { inventoryPage, merchantPage } from '../src/modules/games/koobas/inventory'
 import { createFloor } from '../src/modules/games/koobas/world'
 import { walk } from '../src/modules/games/koobas/paths'
+import { openingScene } from '../src/modules/games/koobas/graphics'
 import { createView, creatureRows, logEntry } from '../src/modules/games/koobas/view'
 
 const index = (p: Position) => p.y * WIDTH + p.x
@@ -157,7 +158,7 @@ test('the opening frame keeps the help shortcut in the header and the player in 
     expect(logEntry([{ type: 'wait' }], run)).toBe('')
 })
 
-test('only HP changes colour at 3 and 6, even with a reduced health cap', () => {
+test('HP and its meter change colour at 3 and 6, even with a reduced health cap', () => {
     const run = createRun(1337)
     const view = createView(run.cave)
     for (const health of [0, 2, 3, 5, 6, 10]) {
@@ -165,7 +166,8 @@ test('only HP changes colour at 3 and 6, even with a reduced health cap', () => 
         run.player.maxHealth = health <= 5 ? 5 : 10
         const color = health <= 2 ? '#f65' : health <= 5 ? '#ff0' : '#9e9'
         const line = view(run, [], 80, 27)[0]
-        expect(line).toContain(`<span style="color: ${color}">HP ${health}/${run.player.maxHealth}</span>    Floor`)
+        const meter = '▰'.repeat(health) + '▱'.repeat(run.player.maxHealth - health)
+        expect(line).toContain(`style="color: ${color}">HP ${health}/${run.player.maxHealth}  ${meter}</span>`)
     }
 })
 
@@ -360,7 +362,7 @@ test('combat names the attacker once in an exchange and distinguishes other sour
     ], run)
     expect(entry).toBe('r Rat: HP −2  b Bat: HP −1')
     const frame = createView(run.cave)(run, ['older', entry], 18, 8)
-    expect(frame.slice(-2).join(' ')).toBe(entry)
+    expect(frame.slice(-2).join(' ').replace(/<[^>]*>/g, '')).toBe(entry)
 })
 
 test('creature entries reveal only sightings and survive changing floors', () => {
@@ -618,11 +620,15 @@ test('potions, antidote and oil only take effect on committed turns', () => {
     takeTurn(run, { type: 'use', item: 'oil' })
     expect(sight(player)).toBe(12)
     takeTurn(run, 'left')
-    expect(player.oil).toBe(30)
-    for (let i = 0; i < items.oil.turns; i++) takeTurn(run, 'wait')
+    expect(player.oil).toBe(100)
+    for (let i = 0; i < 99; i++) takeTurn(run, 'wait')
+    expect(player.oil).toBe(1)
+    expect(sight(player)).toBe(12)
+    takeTurn(run, 'wait')
+    expect(player.oil).toBe(0)
     expect(sight(player)).toBe(8)
     expect(pack(player)).toEqual([])
-    expect(run.turn).toBe(33)
+    expect(run.turn).toBe(103)
 })
 
 test('apples and potions stay usable until the current HP cap and return after a slam', () => {
@@ -993,4 +999,86 @@ test('the two guards in the second chamber carry a bonus without changing ordina
         const rats = createFloor(seed, 2).monsters.filter(m => m.kind === 'rat')
         expect(rats.filter(m => m.inventory['gold-coin'] > 4)).toHaveLength(2)
     }
+})
+
+test('each floor fits one text grid, with the player centred even next to the map boundary', () => {
+    for (let floor = 1; floor <= 5; floor++) {
+        const run = Object.assign(createRun(78), createFloor(78, floor))
+        run.player.position = { ...run.cave.start }
+        const original = structuredClone(run)
+        const view = createView(run.cave)
+        for (const [columns, rows] of [[80, 30], [65, 24], [49, 21], [44, 18], [43, 14], [28, 8], [12, 3], [1, 1]]) {
+            const lines = view(run, [], columns, rows).map(l => l.replace(/<[^>]*>/g, ''))
+            expect(lines.length).toBeLessThanOrEqual(rows)
+            expect(lines.every(l => l.length <= columns)).toBe(true)
+            expect(lines.join('').match(/☺/g)).toHaveLength(1)
+            const center = lines.find(l => l.includes('☺'))!
+            expect(Math.abs(center.indexOf('☺') - Math.floor(columns / 2))).toBeLessThanOrEqual(1)
+        }
+        expect(run).toEqual(original)
+    }
+})
+
+test('fog reveals neither unseen loot nor creatures, and impacts preserve the same glyphs', () => {
+    const run = corridor()
+    run.player.lantern = false
+    const seen = new Set<Kind>()
+    const view = createView(run.cave, seen)
+    run.monsters = []
+    const before = view(run, [], 80, 30)
+    run.monsters.push({ ...createMonster(() => 0.5, 'golem'), position: { x: 5, y: 1 } })
+    run.ground.set(WIDTH + 5, { item: 'apple', count: 1 })
+    expect(view(run, [], 80, 30)).toEqual(before)
+    expect(seen.size).toBe(0)
+    run.player.lantern = true
+    run.turn++
+    const after = view(run, [], 80, 30).join('\n')
+    expect(after).toContain('G Golem')
+    expect(seen.has('golem')).toBe(true)
+    const impact = view(run, [], 80, 30, [{ type: 'slam' }]).join('\n')
+    expect(impact).toContain('quake')
+    expect(impact.replace(/<[^>]*>/g, '')).toBe(after.replace(/<[^>]*>/g, ''))
+})
+
+test('the illustrated menu has staggered lights and the floors have no backdrop or biome label', () => {
+    const menu = openingScene(80, 24).join('')
+    expect(new Set(menu.match(/lamp wick-\d/g)).size).toBe(8)
+    expect(menu).toContain('◈')
+    for (let floor = 1; floor <= 5; floor++) {
+        const run = Object.assign(createRun(78), createFloor(78, floor))
+        run.player.position = { ...run.cave.start }
+        const frame = createView(run.cave)(run, [], 80, 30)
+        expect(frame[0]).not.toMatch(/Limestone|Glowroot|Amethyst|Foundry|Sunspire/)
+        expect(frame.join('')).not.toMatch(/lamp|glint|dust|chain/)
+    }
+})
+
+test('wide tiles join horizontal strokes and leave both vertical walls equally clear', () => {
+    const run = emptyCorridor()
+    for (let y = 1; y <= 5; y++) run.cave.layer.fill(CAVE, y * WIDTH + 1, y * WIDTH + 6)
+    run.player.position = { x: 3, y: 3 }
+    run.cave.start = { ...run.player.position }
+    const rows = createView(run.cave)(run, [], 80, 15).map(l => l.replace(/<[^>]*>/g, '').trim())
+    expect(rows).toContain('╔═══════════╗')
+    expect(rows).toContain('╚═══════════╝')
+    expect(rows.find(l => l.includes('☺'))).toMatch(/^║ ....☺.... ║$/)
+    expect(rows.join('')).not.toContain('▓')
+})
+
+test('only active oil lights the terrain with a flickering warm glow', () => {
+    const run = emptyCorridor()
+    const view = createView(run.cave)
+    const frame = () => view(run, [], 80, 30).join('')
+    expect(frame()).not.toContain('flame')
+    run.player.inventory.oil = 1
+    takeTurn(run, { type: 'use', item: 'oil' })
+    expect(frame()).toContain('flame')
+    expect(frame()).toContain('Light 100')
+    takeTurn(run, 'lantern')
+    expect(frame()).not.toContain('flame')
+    takeTurn(run, 'lantern')
+    expect(frame()).toContain('flame')
+    run.player.oil = 1
+    takeTurn(run, 'wait')
+    expect(frame()).not.toContain('flame')
 })

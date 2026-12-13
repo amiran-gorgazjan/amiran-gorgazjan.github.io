@@ -10,6 +10,11 @@ function memoryStore(value: string | null = null) {
     }
 }
 
+test('the plain command opens the start menu while a seed starts immediately', () => {
+    expect(parseLaunch([])).toEqual({ seed: undefined, daily: false, choose: true })
+    expect(parseLaunch(['--seed', '1337'])).toEqual({ seed: 1337, daily: false, choose: false })
+})
+
 test('daily games change at midnight UTC and always use the default start', () => {
     expect(dailySeed(new Date('2027-01-01T00:59:59+01:00'))).toBe(20261231)
     expect(dailySeed(new Date('2027-01-01T01:00:00+01:00'))).toBe(20270101)

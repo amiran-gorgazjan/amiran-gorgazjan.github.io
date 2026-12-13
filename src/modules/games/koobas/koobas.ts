@@ -3,10 +3,14 @@ import { observeTerminalSize } from '../../terminal-size'
 import { loadAllSounds, playAudio } from './audio-player/audio-player'
 import { characterIds, characters, type Kind } from './entities'
 import { atMerchant, createRun, takeTurn, type Action, type DamageSource, type Direction, type GameEvent } from './game'
+import { HEIGHT, WIDTH } from './enums'
+import { openingScene } from './graphics'
 import { inventoryPage, merchantPage } from './inventory'
 import { isShortcutKey, items, type ItemName } from './items'
+import { directions } from './paths'
 import { journal, resultFor, unlocked } from './records'
 import { chooseCharacter, parseLaunch, recordsText } from './replay'
+import { depths } from './scenery'
 import { createView, creatureRows, logEntry, sourceName } from './view'
 import { createWindow, type WindowPage } from './window'
 
@@ -59,7 +63,7 @@ function actionForKey(key: string): Action | undefined {
     }
 }
 
-function soundForTurn(events: GameEvent[], shake: ExecParams['shake']) {
+function soundForTurn(events: GameEvent[]) {
     switch (events[0].type) {
         case 'step': playAudio('step'); break
         case 'ascend': playAudio('ascend'); break
@@ -67,7 +71,6 @@ function soundForTurn(events: GameEvent[], shake: ExecParams['shake']) {
     }
     if (events.some(e => e.type === 'slam' || e.type === 'attack' || e.type === 'kill')) {
         playAudio('punch1')
-        shake()
     }
     if (events.at(-1)?.type === 'victory') playAudio('ascend')
     if (events.at(-1)?.type === 'death') playAudio('player-death')
@@ -79,7 +82,18 @@ export async function main({ params, clear, print, terminalEl, optimisedDangerou
     const launch = parseLaunch(params)
     if (typeof launch === 'string') return print(launch)
     clear()
-    const character = launch.choose ? await chooseCharacter(terminalEl) : 'wanderer'
+    async function selectCharacter() {
+        const disconnect = observeTerminalSize(terminalEl, (width, height) => {
+            optimisedDangerousLinePrint(openingScene(Math.min(width, WIDTH), Math.min(height, HEIGHT)))
+        })
+        try {
+            return await chooseCharacter(terminalEl)
+        } finally {
+            disconnect()
+            clear()
+        }
+    }
+    const character = launch.choose ? await selectCharacter() : 'wanderer'
     if (!character) return
 
     const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]
@@ -94,8 +108,25 @@ export async function main({ params, clear, print, terminalEl, optimisedDangerou
     const log: string[] = []
     let aiming: 'inventory' | 'shortcut' | undefined
 
+    function animateTurn(action: Action, events: GameEvent[]) {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        if (events.some(e => e.type === 'slam' || e.type === 'hit')) shake()
+        const first = events[0].type
+        if (first !== 'attack' && first !== 'kill') return
+        if (typeof action !== 'string' || !(action in directions)) return
+        const { x, y } = directions[action as Direction]
+        terminalEl.querySelector('.wide.hero')?.animate([
+            { translate: '0' }, { translate: `${x * .24}em ${y * .24}em`, offset: .3 }, { translate: '0' },
+        ], { duration: 165, easing: 'ease-out' })
+    }
+
     function render(events: GameEvent[] = []) {
-        if (columns && rows) optimisedDangerousLinePrint(view(run, aiming ? [...log, 'Stone  ← ↑ ↓ →   Esc'] : log, columns, rows))
+        const { ink } = depths[run.floor - 1]
+        terminalEl.classList.toggle('oil-lit', run.player.lantern && run.player.oil > 0)
+        terminalEl.style.setProperty('--rim', ink[3])
+        terminalEl.style.setProperty('--lit', ink[4])
+        const messages = aiming ? [...log, 'Stone  ← ↑ ↓ →   Esc'] : log
+        if (columns && rows) optimisedDangerousLinePrint(view(run, messages, columns, rows, events))
         journal.observe(encountered, run.floor, events)
     }
 
@@ -134,6 +165,9 @@ export async function main({ params, clear, print, terminalEl, optimisedDangerou
             help.destroy()
             closeMenu()
             summary?.destroy()
+            terminalEl.classList.remove('shake', 'oil-lit')
+            terminalEl.style.removeProperty('--rim')
+            terminalEl.style.removeProperty('--lit')
             disconnect()
             resolve()
         }
@@ -208,7 +242,8 @@ export async function main({ params, clear, print, terminalEl, optimisedDangerou
                 if (log.length > 2) log.shift()
             }
             render(events)
-            soundForTurn(events, shake)
+            animateTurn(action, events)
+            soundForTurn(events)
             const last = events.at(-1)
             if (keepInventory && last?.type !== 'death') {
                 menu?.refresh(inventoryPage(run, commit, useItem, render))

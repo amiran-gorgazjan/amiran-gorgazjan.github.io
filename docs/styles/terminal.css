@@ -26,11 +26,127 @@
 .terminal__output { white-space: pre-wrap; overflow-wrap: anywhere; color: #b9b9b9 }
 .terminal__output > span, #host { color: #78cf91 }
 .terminal__output > div { white-space: pre; line-height: 1.15 }
-.terminal.koobas { container-type: size; cursor: default }
+.terminal.koobas {
+    --lit: #74ebeb;
+    --rim: #3993ab;
+    container-type: size;
+    cursor: default;
+    background: #070b16;
+    display: grid;
+    align-content: safe center;
+    grid-template-columns: minmax(0, 1fr);
+}
 .koobas .terminal__output {
-    font-size: clamp(1em, min(2cqw, 3cqh), 22px);
-    max-width: 81ch;
+    font-size: clamp(1em, min(2cqw, 2.88cqh), 30px);
+    font-variant-ligatures: none;
+    font-variant-emoji: text;
+    width: min(81ch, 100%);
     margin-inline: auto;
+    color: #b6cadd;
+}
+.koobas .terminal__output > div { height: 1.15em }
+.koobas .k-cell { display: inline-block; vertical-align: top; text-align: center }
+.koobas .slots, .koobas .past { color: #70869e }
+.koobas .bound, .koobas .healing { color: #8dffc1 }
+.koobas .key, .koobas .treasure { color: #ffcd7a }
+.koobas .danger { color: #ff806b }
+.koobas .frieze span { color: var(--lit) }
+.koobas .frieze { color: var(--rim) }
+.koobas .frieze.boss span { color: #ff917a; text-shadow: 0 0 .45em #ff493b }
+.koobas :is(.vital,.critical,.lamp,.glint,.rim) { text-shadow: 0 0 .45em currentColor }
+.koobas :is(.hero,.beacon,.foe,.loot,.titan,.warning) {
+    font-weight: bold;
+    text-shadow: 0 0 .4em, 0 0 1em;
+}
+.koobas .hero { text-shadow: 0 0 .12em, 0 0 .55em, 0 0 1em }
+.koobas .wide.hero { transform: scale(1.65) }
+.koobas .wide.titan { transform: scale(1.32) }
+.koobas .wide:is(.foe,.loot,.beacon) { transform: scale(1.14) }
+.koobas .ember { text-shadow: 0 0 .7em currentColor }
+.koobas .grain { opacity: .56 }
+.koobas .warning { text-shadow: 0 0 .25em, 0 0 .6em red, 0 0 1em red }
+.koobas .titan { text-shadow: 0 0 .3em #ff7b37, 0 0 1em red }
+@property --koobas-fire {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+}
+@property --koobas-draft {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .koobas .glint, .koobas .dust { animation: k-glint 3.8s ease-in-out infinite alternate }
+    .koobas .dust { animation-duration: 2.7s }
+    .koobas .beacon, .koobas .loot { animation: k-glow 2.3s ease-in-out infinite alternate }
+    .koobas .k-cell:nth-child(3n) { animation-delay: -1.6s }
+    .koobas .k-cell:nth-child(5n) { animation-delay: -.8s }
+    .koobas .k-cell:nth-child(7n) { animation-delay: -2.3s }
+    /* The lantern's two rhythms keep running when individual map rows are replaced. */
+    .koobas.oil-lit .terminal__output, .koobas .k-cell.lamp {
+        animation: k-fire 1.414s ease-in-out var(--phase, -.39s) infinite,
+                   k-draft 2.236s ease-in-out var(--phase, -.39s) infinite;
+    }
+    .koobas .wick-0 { --phase: -.07s }
+    .koobas .wick-1 { --phase: -1.32s }
+    .koobas .wick-2 { --phase: -.64s }
+    .koobas .wick-3 { --phase: -2.13s }
+    .koobas .wick-4 { --phase: -.24s }
+    .koobas .wick-5 { --phase: -1.86s }
+    .koobas .wick-6 { --phase: -.95s }
+    .koobas .wick-7 { --phase: -2.78s }
+    @keyframes k-fire {
+        0%, 19%, 32%, 66%, 86%, 100% { --koobas-fire: 1 }
+        12%, 70% { --koobas-fire: .62 }
+        27%, 55%, 92% { --koobas-fire: .84 }
+        47% { --koobas-fire: .49 }
+    }
+    @keyframes k-draft {
+        0%, 48%, 100% { --koobas-draft: 1 }
+        34% { --koobas-draft: .58 }
+        61%, 81% { --koobas-draft: .78 }
+    }
+    .koobas .lamp {
+        opacity: calc(var(--koobas-fire) * var(--koobas-draft));
+        text-shadow: 0 0 .22em, 0 0 calc(.9em * var(--koobas-fire)) #ff952a;
+    }
+    .koobas .flame {
+        opacity: calc(var(--base, 1) * (.72 + .28 * var(--koobas-fire) * var(--koobas-draft)));
+    }
+    .koobas .flame.grain { --base: .56 }
+    .koobas .warning, .koobas .critical { animation: k-alert .65s ease-in-out infinite alternate }
+    .koobas .k-cell.chain { animation: k-chain 4s linear var(--delay, 0s) infinite }
+    .koobas .link-1 { --delay: .12s }
+    .koobas .link-2 { --delay: .24s }
+    .koobas .link-3 { --delay: .36s }
+    .koobas .link-4 { --delay: .48s }
+    .koobas .link-5 { --delay: .6s }
+    .koobas .link-6 { --delay: .72s }
+    @keyframes k-chain {
+        4% { color: var(--lit); text-shadow: 0 0 .45em }
+        12% { color: var(--rim); text-shadow: none }
+    }
+    .koobas .quake, .koobas .wound { --flash: #ff573d }
+    .koobas .heal { --flash: #72ffa1 }
+    .koobas .spark, .koobas .burst { --flash: #ffd357 }
+    .koobas .strike { --flash: #fff }
+    .koobas .k-cell[class*="ring-"] { animation: k-pulse .33s ease-out var(--delay, 0s) }
+    .koobas .k-cell.flare { animation-duration: .55s; --flash: var(--rim) }
+    .koobas .ring-1 { --delay: 35ms }
+    .koobas .ring-2 { --delay: 70ms }
+    .koobas .ring-3 { --delay: 105ms }
+    .koobas .ring-4 { --delay: 140ms }
+    .koobas .ring-5 { --delay: 175ms }
+    .koobas .ring-6 { --delay: 210ms }
+    .koobas .ring-7 { --delay: 245ms }
+    .koobas .ring-8 { --delay: 280ms }
+    @keyframes k-glint { from { opacity: .18 } to { opacity: 1 } }
+    @keyframes k-glow { to { text-shadow: 0 0 .3em, 0 0 .75em; color: #fffce7 } }
+    @keyframes k-alert { to { color: #ffb39e; text-shadow: 0 0 .4em red, 0 0 .8em red } }
+    @keyframes k-pulse {
+        15% { color: var(--flash); text-shadow: 0 0 .2em, 0 0 .6em; opacity: 1 }
+    }
 }
 .koobas-window {
     position: fixed;
@@ -42,29 +158,75 @@
     font: inherit;
     font-size: clamp(1em, min(2cqw, 3cqh), 20px);
     line-height: 1.4;
-    background: var(--editor);
-    color: #ddd;
-    border: 3px double #aaa;
+    background: #090f1d;
+    color: #d3e2f1;
+    border: 3px double var(--rim);
     border-radius: 0;
-    box-shadow: .5ch .5ch #0009;
+    box-shadow: 0 0 1.5em #000c;
     overflow: auto;
 }
-.koobas-window::backdrop { background: #0006 }
+.koobas-window::backdrop { background: #03071288 }
+.koobas-window[aria-label=Koobas] {
+    width: 34ch;
+    padding: .5em 1ch;
+    border: 0;
+    box-shadow: none;
+    background: #070b16;
+}
+.koobas-window[aria-label=Koobas]::backdrop { background: transparent }
+.koobas-window[aria-label=Koobas] .window-banner { font-size: 1.04em }
+.koobas-window[aria-label=Koobas] .window-detail { min-height: 1.4em; margin-bottom: .7em; text-align: center }
+@container (height >= 20em) {
+    .koobas-window[aria-label=Koobas] .window-banner { display: block }
+    .koobas-window[aria-label=Koobas] .window-title { display: none }
+}
+@container (width < 36em) {
+    .koobas-window[aria-label=Koobas] { font-size: min(1em, 3.65cqw) }
+}
+.koobas-window[aria-label=Death] { --lit: #ff876f; --rim: #bd534c }
+.koobas-window[aria-label=Victory] { --lit: #ffe295; --rim: #cb9449 }
+.koobas-window .window-banner {
+    font-size: 1.1em;
+    text-align: center;
+    line-height: 1;
+    color: var(--lit);
+    white-space: pre;
+    margin: .25em auto 1em;
+    text-shadow: 0 0 .6em var(--rim);
+}
+.koobas-window .window-banner > div:nth-child(3) { opacity: .8 }
+.koobas-window .window-banner > div:last-child { color: var(--rim) }
+.koobas-window .window-title {
+    border-bottom: 1px solid var(--rim);
+    padding-bottom: .6em;
+}
+@container (height < 32em) {
+    .koobas-window .window-banner { display: none }
+}
+@container (width < 36em) {
+    .koobas-window .window-banner { font-size: .78em }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .koobas-window[open] { animation: k-open .16s ease-out }
+    .koobas-window .window-banner { animation: k-shine 3.2s ease-in-out infinite alternate }
+    @keyframes k-open { from { opacity: .35; translate: 0 .5em } }
+    @keyframes k-shine { to { text-shadow: 0 0 .2em var(--lit); color: #fff } }
+}
 .koobas-window .window-title, .koobas-window nav {
     display: flex;
     justify-content: space-between;
     gap: 1ch;
     flex-wrap: wrap;
-    color: #aaa;
+    color: var(--lit);
 }
-.koobas-window strong { color: #eee; font-weight: normal }
+.koobas-window strong { font-weight: normal; text-shadow: 0 0 .6em var(--rim) }
 .koobas-window dl {
     display: grid;
     grid-template-columns: auto 1fr;
     gap: .35em 2ch;
     margin: 1em 0;
 }
-.koobas-window dt { color: #ff0; white-space: pre }
+.koobas-window dt { color: #ffd783; white-space: pre }
 .koobas-window dd { margin: 0 }
 .koobas-window nav { column-gap: 2ch }
 .koobas-window dl:empty { display: none }
@@ -83,10 +245,15 @@
     text-align: left;
 }
 .koobas-window .window-menu button[aria-pressed=true] {
-    color: #ff0;
-    background: #ffffff19;
-    outline-offset: -1px;
+    color: #ffe29a;
+    text-shadow: 0 0 .6em #ffb62d80;
+    background: #ffcb6215;
+    outline: none;
 }
+.koobas-window .window-menu button::before { content: ' '; white-space: pre }
+.koobas-window .window-menu button[aria-pressed=true]::before { content: '›' }
+.koobas-window .window-menu button span { margin-left: auto }
+.koobas-window .window-menu button[aria-pressed=true] span { color: inherit }
 .koobas-window .window-menu span { color: #bbb }
 .koobas-window .window-detail:not(:empty) {
     color: #abc;
@@ -96,10 +263,11 @@
 }
 .koobas-window .window-detail .gain { color: #9e9 }
 .koobas-window .window-detail .loss { color: #f65 }
-.koobas-window button { border-radius: 0; padding: 0; color: #ddd }
+.koobas-window button { border-radius: 0; padding: 0; color: #dae7f6 }
+.koobas-window nav button { color: var(--lit) }
 .koobas-window nav button:last-child { margin-left: auto }
-.koobas-window button:disabled { color: #777; background: none; cursor: default }
-.koobas-window button:focus-visible { outline: 1px dotted #aaa; outline-offset: 2px }
+.koobas-window button:disabled { color: #758297; background: none; cursor: default }
+.koobas-window button:focus-visible { outline: 1px dotted var(--rim); outline-offset: 2px }
 .command-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1ch }
 #cwd { color: #6cb6fa }
 #prompt { flex: 1; min-width: 8ch; outline: none }
