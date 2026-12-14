@@ -1,5 +1,5 @@
 import { indexOf, steps, walk } from './paths'
-import { createMonster, distance, type Kind, type Monster, type Position } from './entities'
+import { createMonster, distance, type Monster, type Position } from './entities'
 import { createLayer, setValueAt, getValueAt, type Layer } from './layers'
 import { MOUNTAIN, WIDTH, HEIGHT, CAVE } from './enums'
 import { randomAt } from './random'
@@ -56,11 +56,12 @@ function carve(random: () => number) {
     return { layer, start }
 }
 
-export function createCaveLayer(random: () => number): Cave {
+export function createCaveLayer(random: () => number, minSpawns = 1): Cave {
     for (let attempt = 0; attempt < 4; attempt++) {
         const { layer, start } = carve(random)
         const { end, distances } = walk(layer, start)
-        if (distances[indexOf(end)] >= 30) return { layer, start, end }
+        const cave = { layer, start, end }
+        if (distances[indexOf(end)] >= 30 && spawnTiles(cave).length >= minSpawns) return cave
     }
 
     return corridor()
@@ -115,7 +116,7 @@ export function addChamber(cave: Cave, random: () => number) {
     }
 }
 
-export function createMonsters(cave: Cave, floor: number, random: () => number) {
+export function spawnTiles(cave: Cave) {
     const candidates: Position[] = []
     cave.layer.forEach((value, index) => {
         if (value !== CAVE) return
@@ -123,32 +124,23 @@ export function createMonsters(cave: Cave, floor: number, random: () => number) 
         if (distance(tile, cave.start) >= 10 && distance(tile, cave.end) > 0) candidates.push(tile)
     })
 
-    const roster: Kind[] = ['beast', 'rat']
-    if (floor >= 2) roster.push('bat')
-    if (floor >= 3) roster.push('spider', 'goblin')
-    const bag: Kind[] = []
-    const monsters: Monster[] = []
-    function spawn(kind: Kind, tile: Position) {
-        const monster = createMonster(random, kind)
-        monster.position = tile
-        monsters.push(monster)
-    }
+    return candidates
+}
 
-    const target = Math.max(1, Math.round(candidates.length / 55)) + Math.min(3, Math.floor((floor - 1) / 3))
+export function openingMonsters(cave: Cave, random: () => number) {
+    const candidates = spawnTiles(cave)
+    const bag: ('beast' | 'rat')[] = []
+    const monsters: Monster[] = []
+    const target = Math.max(1, Math.round(candidates.length / 55))
     while (candidates.length && monsters.length < target) {
         const index = Math.floor(random() * candidates.length)
         const tile = candidates[index]
         candidates[index] = candidates[candidates.length - 1]
         candidates.pop()
         if (monsters.some(m => distance(m.position, tile) < 5)) continue
-        if (!bag.length) bag.push(...roster)
+        if (!bag.length) bag.push('beast', 'rat')
         const [kind] = bag.splice(Math.floor(random() * bag.length), 1)
-        spawn(kind, tile)
-        if (floor >= 2 && kind === 'rat' && monsters.length < target) {
-            const partner = candidates.findIndex(p => distance(p, tile) === 1 &&
-                monsters.every(m => m.position === tile || distance(m.position, p) >= 5))
-            if (partner !== -1) spawn('rat', candidates.splice(partner, 1)[0])
-        }
+        monsters.push({ ...createMonster(random, kind), position: tile })
     }
     return monsters
 }

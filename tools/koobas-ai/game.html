@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Koobas</title>
+<link rel="stylesheet" href="/terminal.css">
+<style>
+    :root { --mono: Menlo, Consolas, monospace; background: #070b16 }
+    * { box-sizing: border-box }
+    body { margin: 0 }
+    button { font: inherit; background: none; border: 0; cursor: pointer }
+    #terminal { height: 100vh; padding: 6px; overflow: hidden }
+    /* Fit the full 80 × 30 board, even inside a narrow dashboard. */
+    #output { font-size: min(2cqw, 2.85cqh, 30px) }
+    .koobas-window:is([aria-label=Death],[aria-label=Victory]) nav { display: none }
+</style>
+<body>
+<div class="terminal koobas" id="terminal" tabindex="0">
+    <div class="terminal__output" id="output"></div>
+</div>
+<script type="module" src="/game.js"></script>
+</body>
+</html>

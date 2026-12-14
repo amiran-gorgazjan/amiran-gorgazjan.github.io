@@ -1,4 +1,5 @@
 import { randomAt } from './random'
+import type { Cell } from './text-grid'
 
 // Shadow, stone, rim light, reflected light and the colour of the hanging lamps.
 export const depths = [
@@ -8,8 +9,6 @@ export const depths = [
     { name: 'Foundry',   ink: ['#281928', '#482434', '#803c3b', '#c96741', '#ffbc77', '#ff8049'] },
     { name: 'Sunspire',  ink: ['#221b36', '#402d51', '#775074', '#d48579', '#ffe4a0', '#ff7961'] },
 ]
-
-export type Cell = { glyph: string, color: string, effect?: string }
 
 // One code point per column. Digits are solid stone, dots in the plates are windows.
 const keep = [

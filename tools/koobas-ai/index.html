@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Koobas · AI playtester</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/dashboard.js"></script>
+</head>
+<body>
+  <header>
+    <svg viewBox="0 0 32 32" width="36" height="36" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M0 29V11h4V7h5V3h14v4h5v4h4v18H21V18h-2v-3h-6v3h-2v11H0Zm4-14v4h3v-4zm21 0v4h3v-4zM14 7v4h4V7z"/>
+    </svg>
+    <h1>Koobas <span>AI playtester</span></h1>
+    <span id="model"></span>
+    <button id="options" disabled>Settings</button>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="controls">
+        <button id="start" class="primary" disabled><span>▶</span> Start</button>
+        <button id="pause" disabled><span>Ⅱ</span> Pause</button>
+        <button id="step" title="Ask the model for one keypress" disabled><span>▸Ⅰ</span> Step</button>
+        <button id="stop" disabled><span>■</span> Stop</button>
+      </div>
+      <div id="status" role="status"><span id="phase">Connecting</span><span id="time"></span></div>
+      <div class="controls">
+        <button id="retry" disabled>Retry seed</button>
+        <button id="new" disabled>New game</button>
+      </div>
+    </div>
+    <div id="error" role="alert"></div>
+
+    <div class="layout">
+      <section class="board">
+        <div class="title">
+          <h2>Game</h2>
+          <span id="hint">Click the game to play manually while paused</span>
+          <span id="seed"></span>
+        </div>
+        <iframe id="game" title="Koobas game"></iframe>
+      </section>
+
+      <aside>
+        <section>
+          <div class="title"><h2>Last decision</h2><span id="count"></span></div>
+          <div class="decision">
+            <kbd id="key" hidden></kbd>
+            <p id="reason">Choose Step for one keypress or Start for continuous play.</p>
+          </div>
+          <dl>
+            <div><dt>Response</dt><dd id="duration">—</dd></div>
+            <div><dt>Input tokens</dt><dd id="input">—</dd></div>
+            <div><dt>Output tokens</dt><dd id="output">—</dd></div>
+          </dl>
+        </section>
+
+        <section class="memory">
+          <div class="title"><h2>memory.md</h2><span id="usage"></span></div>
+          <meter id="meter" aria-label="Memory usage" min="0"></meter>
+          <pre id="notes"></pre>
+          <div class="actions">
+            <span>.local/koobas-ai/</span>
+            <button id="edit" disabled>Edit</button>
+            <button id="clear" disabled>Clear</button>
+          </div>
+        </section>
+      </aside>
+
+      <section>
+        <div class="title"><h2>Decision history</h2><span>Newest first</span></div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Turn</th><th>Key</th><th>Reason</th><th>Time</th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+          <p id="empty">The model’s keypresses will appear here.</p>
+        </div>
+      </section>
+
+      <section>
+        <div class="title"><h2>Model input</h2></div>
+        <details><summary>Game observation</summary><pre id="screen"></pre></details>
+        <details><summary>Prompt</summary><pre id="prompt"></pre></details>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="settings">
+    <form>
+      <h2>Run settings</h2>
+      <label>Decision limit per run
+        <input id="max" type="number" min="0" required>
+      </label>
+      <small>Use 0 for unlimited decisions.</small>
+      <label><input id="auto" type="checkbox"> Automatically start another run</label>
+      <label><input id="think" type="checkbox"> Enable model thinking</label>
+      <div class="actions"><button type="button">Cancel</button><button class="primary">Save settings</button></div>
+    </form>
+  </dialog>
+  <dialog id="launch">
+    <form>
+      <h2>New game</h2>
+      <label>Seed <input id="custom" type="number" min="0" max="4294967295" placeholder="Random"></label>
+      <small>The current run will end. Memory carries over.</small>
+      <div class="actions"><button type="button">Cancel</button><button class="primary">New game</button></div>
+    </form>
+  </dialog>
+  <dialog id="editor">
+    <form>
+      <h2>Edit memory.md</h2>
+      <textarea id="draft" aria-label="Memory" rows="16" spellcheck="false"></textarea>
+      <div class="actions"><span id="length"></span><button type="button">Cancel</button><button class="primary">Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="wipe">
+    <form>
+      <h2>Clear memory.md?</h2>
+      <p>The model will start its next decision without any notes. This also empties the file on disk.</p>
+      <div class="actions"><button type="button">Cancel</button><button class="primary">Clear memory</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

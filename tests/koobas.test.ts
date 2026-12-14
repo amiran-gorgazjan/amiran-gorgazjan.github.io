@@ -1,12 +1,15 @@
 import { expect, test } from 'bun:test'
 import { CAVE, MOUNTAIN, WIDTH } from '../src/modules/games/koobas/enums'
-import { createMonster, type Kind, type Position } from '../src/modules/games/koobas/entities'
+import { createMonster, species, type Kind, type Position } from '../src/modules/games/koobas/entities'
 import { createRun, takeTurn } from '../src/modules/games/koobas/game'
-import { createCaveLayer, createMonsters, floorRandom, type Cave } from '../src/modules/games/koobas/procedural'
+import { createCaveLayer, type Cave } from '../src/modules/games/koobas/procedural'
 import { itemNames, items, pack, sight, type ItemName } from '../src/modules/games/koobas/items'
 import { inventoryPage, merchantPage } from '../src/modules/games/koobas/inventory'
+import { floorsPerBiome, lastFloor } from '../src/modules/games/koobas/progression'
 import { createFloor } from '../src/modules/games/koobas/world'
 import { walk } from '../src/modules/games/koobas/paths'
+import { healthState, redEdges } from '../src/modules/games/koobas/health'
+import { renderGrid, textCells } from '../src/modules/games/koobas/text-grid'
 import { openingScene } from '../src/modules/games/koobas/graphics'
 import { createView, creatureRows, logEntry } from '../src/modules/games/koobas/view'
 
@@ -167,8 +170,70 @@ test('HP and its meter change colour at 3 and 6, even with a reduced health cap'
         const color = health <= 2 ? '#f65' : health <= 5 ? '#ff0' : '#9e9'
         const line = view(run, [], 80, 27)[0]
         const meter = '▰'.repeat(health) + '▱'.repeat(run.player.maxHealth - health)
-        expect(line).toContain(`style="color: ${color}">HP ${health}/${run.player.maxHealth}  ${meter}</span>`)
+        expect(line.replace(/<[^>]+>/g, '')).toStartWith(`HP ${health}/${run.player.maxHealth}  ${meter}`)
+        expect(line).toContain(`color:${color}`)
     }
+})
+
+test('the hero frowns through low and critical health and smiles again after healing', () => {
+    const run = corridor()
+    const view = createView(run.cave)
+    const { player } = run
+    player.inventory.apple = 1
+    player.health = 4
+    function check(state: string, face: string) {
+        expect(healthState(player)).toBe(state)
+        for (const width of [32, 80]) {
+            expect(view(run, [], width, 18).join('').match(/[☺☹]/g)).toEqual([face])
+        }
+    }
+    check('healthy', '☺')
+    takeTurn(run, 'wait')
+    check('low', '☹')
+    takeTurn(run, 'wait')
+    check('critical', '☹')
+    takeTurn(run, 'eat')
+    check('healthy', '☺')
+    player.maxHealth = 14
+    check('low', '☹')
+})
+
+test('cell backgrounds preserve text, foreground styling and empty columns', () => {
+    const cells = textCells('a b', 'glint', '#abc')
+    const lines = renderGrid([cells], 3, 5, 3, x => x < 0 ? '#123' : undefined)
+    expect(lines.map(line => line.replace(/<[^>]+>/g, ''))).toEqual(['     ', ' a b ', '     '])
+    expect(lines[0]).toContain('width:2ch;background-color:#123">  </span>')
+    expect(lines[1]).toContain('color:#abc;background-color:#123')
+    expect(lines[1].match(/glint/g)).toHaveLength(2)
+    expect(renderGrid([cells], 3, 3, 1)[0]).not.toContain('background-color')
+})
+
+test('low health shades the edges of one full terminal grid with a clear centre', () => {
+    const run = corridor()
+    const view = createView(run.cave)
+    for (const [columns, rows] of [[37, 17], [80, 30], [141, 45]]) {
+        run.player.health = 3
+        const low = view(run, ['Rat'], columns, rows)
+        expect(low).toHaveLength(rows)
+        for (const line of low) {
+            expect(line.replace(/<[^>]+>/g, '')).toHaveLength(columns)
+            expect(line).toContain('background-color:')
+            expect(line).not.toContain('gradient')
+        }
+        run.player.health = 4
+        const healthy = view(run, ['Rat'], columns, rows)
+        expect(healthy.join('')).not.toContain('background-color:')
+        const plain = (line: string) => line.replace(/<[^>]+>/g, '').trimEnd().replace('☹', '☺').replace(/HP .*/, 'HP')
+        expect(low.map(plain)).toEqual(healthy.map(plain))
+    }
+    expect(redEdges(0, 0)).toBeUndefined()
+    expect(redEdges(.3, 0)).toBeUndefined()
+    const edge = redEdges(1, 0)
+    expect(edge).toBeDefined()
+    expect(redEdges(0, -1) === edge).toBe(true)
+    expect(redEdges(.7, 0)).not.toBe(edge)
+    run.player.health = 0
+    expect(view(run, [], 80, 30).join('')).not.toContain('background-color:')
 })
 
 test('deeper encounters add rat packs, bats, spiders and goblins at safe, distinct positions', () => {
@@ -176,9 +241,7 @@ test('deeper encounters add rat packs, bats, spiders and goblins at safe, distin
     let pairs = 0
     for (let seed = 1; seed <= 100; seed++) {
         for (const [i, kinds] of seen.entries()) {
-            const random = floorRandom(seed, i + 1)
-            const cave = createCaveLayer(random)
-            const monsters = createMonsters(cave, i + 1, random)
+            const { cave, monsters } = createFloor(seed, i + 1)
             const occupied = new Set<number>()
             for (const m of monsters) {
                 kinds.add(m.kind)
@@ -373,12 +436,12 @@ test('creature entries reveal only sightings and survive changing floors', () =>
     const unknown: [string, string] = ['?', 'Unencountered creature']
     run.player.visibility = 1
     view(run, [], 80, 27)
-    expect(creatureRows(encountered)).toEqual(Array(6).fill(unknown))
+    expect(creatureRows(encountered)).toEqual(Array(Object.keys(species).length).fill(unknown))
     run.player.visibility = 8
     view(run, [], 4, 8)
     expect(encountered.size).toBe(0)
     view(run, [], 80, 27)
-    expect(creatureRows(encountered)).toEqual([unknown, unknown, unknown, ['s', 'Spider'], unknown, unknown])
+    expect(creatureRows(encountered).filter(([glyph]) => glyph !== '?')).toEqual([['s', 'Spider']])
     run.monsters = []
     run.player.position.x = 4
     takeTurn(run, 'right')
@@ -389,7 +452,7 @@ test('creature entries reveal only sightings and survive changing floors', () =>
 test('loot, merchants and locked chests use distinct reachable tiles with a key before the chest', () => {
     const found = new Set<ItemName>()
     for (let seed = 1; seed <= 250; seed++) {
-        for (const floor of [1, 2, 3, 4, 5]) {
+        for (let floor = 1; floor <= lastFloor; floor++) {
             const { cave, monsters, ground, merchant, chest, traps } = createFloor(seed, floor)
             const steps = walkingDistances(cave)
             expect(steps[index(cave.end)]).toBeGreaterThanOrEqual(30)
@@ -404,12 +467,12 @@ test('loot, merchants and locked chests use distinct reachable tiles with a key 
                 expect(distance(m.position, cave.start)).toBeGreaterThanOrEqual(10)
             }
             for (const tile of traps) check(tile)
-            if (floor === 4) {
+            if (floor === lastFloor - floorsPerBiome) {
                 expect(traps.size).toBe(2)
                 const detour = walk(cave.layer, cave.start, { blocked: traps }).distances
                 expect(detour[index(cave.end)]).toBeGreaterThan(steps[index(cave.end)])
             }
-            if (floor === 5) expect(monsters.map(m => m.kind)).toEqual(['golem'])
+            if (floor === lastFloor) expect(monsters.map(m => m.kind)).toEqual(['golem'])
             for (const [tile, { item: id }] of ground) {
                 check(tile)
                 found.add(id)
@@ -421,14 +484,14 @@ test('loot, merchants and locked chests use distinct reachable tiles with a key 
                 const rats = monsters.filter(m => m.kind === 'rat')
                 expect(rats.some(a => rats.some(b => distance(a.position, b.position) === 1))).toBe(true)
             }
-            expect(!!merchant).toBe(floor === 3)
+            expect(!!merchant).toBe(floor < lastFloor && floor % floorsPerBiome === 0)
             if (merchant) {
                 check(merchant.tile)
                 expect(steps[merchant.tile]).toBeLessThan(10)
                 expect(new Set(merchant.stock).size).toBe(merchant.stock.length)
                 expect(merchant.stock).toContain('backpack')
             }
-            expect(!!chest).toBe(floor === 3 || floor === 4)
+            expect(!!chest).toBe(floor >= 3 && floor < lastFloor)
             if (chest) {
                 check(chest.tile)
                 if (floor === 3) {
@@ -443,7 +506,7 @@ test('loot, merchants and locked chests use distinct reachable tiles with a key 
         }
     }
     expect(found).toEqual(new Set(itemNames.filter(id => id !== 'gold-coin')))
-})
+}, 30000)
 
 function emptyCorridor() {
     const run = corridor()
@@ -836,6 +899,57 @@ test('merchant purchases require proximity, room, gold and remaining stock', () 
     expect(run.turn).toBe(2)
 })
 
+test('merchants pay one third rounded up per unit and restock at full price', () => {
+    const run = emptyCorridor()
+    const { player } = run
+    const merchant = { tile: WIDTH + 2, stock: ['health-potion'] as ItemName[] }
+    run.merchant = merchant
+    Object.assign(player.inventory, { 'health-potion': 2, 'gold-coin': 5 })
+    player.shortcuts[1] = 'health-potion'
+    const sell = { type: 'sell', item: 'health-potion' } as const
+    expect(takeTurn(run, sell)).toEqual([])
+    takeTurn(run, 'right')
+    const page = () => merchantPage(run, action => { takeTurn(run, action) })
+    expect(page().menu![1].value).toBe('2 gold')
+    page().menu![1].actions[0].run()
+    expect(player.inventory['health-potion']).toBe(1)
+    expect(player.inventory['gold-coin']).toBe(7)
+    expect(page().menu![0].label).toContain('×2')
+    const events = takeTurn(run, sell)
+    expect(logEntry(events, run)).toBe('− Health potion  +2 gold')
+    expect(player.inventory['gold-coin']).toBe(9)
+    expect(page().menu).toHaveLength(1)
+    expect(takeTurn(run, sell)).toEqual([])
+    expect(takeTurn(run, { type: 'sell', item: 'gold-coin' })).toEqual([])
+    expect(run.turn).toBe(3)
+    page().menu![0].actions[0].run()
+    expect(player.inventory['gold-coin']).toBe(4)
+    expect(player.inventory['health-potion']).toBe(1)
+    expect(player.shortcuts[1]).toBe('health-potion')
+    expect(merchant.stock).toHaveLength(2)
+})
+
+test('selling protects worn gear and reserves a slot for the first gold coin', () => {
+    const run = emptyCorridor()
+    const { player } = run
+    run.merchant = { tile: index(player.position), stock: [] }
+    player.weapon = 'hammer'
+    Object.assign(player.inventory, { apple: 2, stone: 1, key: 1, oil: 1, dagger: 1, sword: 1, antidote: 1 })
+    expect(takeTurn(run, { type: 'sell', item: 'hammer' })).toEqual([])
+    expect(takeTurn(run, { type: 'sell', item: 'apple' })).toEqual([])
+    expect(run.turn).toBe(0)
+    expect(player.inventory.apple).toBe(2)
+    expect(player.weapon).toBe('hammer')
+    const sell = { type: 'sell', item: 'sword' } as const
+    expect(takeTurn(run, sell)).toEqual([sell])
+    expect(player.inventory['gold-coin']).toBe(4)
+    expect(pack(player)).toHaveLength(7)
+    expect(run.merchant.stock).toEqual(['sword'])
+    takeTurn(run, { type: 'sell', item: 'apple' })
+    expect(player.inventory['gold-coin']).toBe(5)
+    expect(pack(player)).toHaveLength(7)
+})
+
 test('Bigger Backpack expands a full pack to twelve slots for this run only', () => {
     const run = emptyCorridor()
     const { player } = run
@@ -954,7 +1068,7 @@ test('the golem marks a fixed line, allows a sidestep and recovers after the sla
     expect(takeTurn(run, 'eat')).toEqual([])
     const frame = view(run, [], 40, 12).join('').replace(/<[^>]+>/g, '')
     expect(frame).toContain('☺××G')
-    expect(frame).toContain('× Slam  G Golem 12/12')
+    expect(frame).toContain('× Slam  G Golem 20/20')
     expect(seen.has('golem')).toBe(true)
     expect(run.turn).toBe(1)
     expect(takeTurn(run, 'down').at(-1)).toEqual({ type: 'slam' })
@@ -967,7 +1081,7 @@ test('the golem marks a fixed line, allows a sidestep and recovers after the sla
 
 test('only defeating the golem opens the surface, and escaping freezes the run', () => {
     const run = corridor('golem')
-    run.floor = 5
+    run.floor = lastFloor
     run.player.position.x = 4
     const view = createView(run.cave)
     expect(view(run, [], 40, 12).join('')).toContain('+')
@@ -982,12 +1096,12 @@ test('only defeating the golem opens the surface, and escaping freezes the run',
     expect(view(run, [], 40, 12).join('')).toContain('↑')
     expect(takeTurn(run, 'right').at(-1)).toEqual({ type: 'victory' })
     expect(run.escaped).toBe(true)
-    expect(run.floor).toBe(5)
+    expect(run.floor).toBe(lastFloor)
     expect(takeTurn(run, 'left')).toEqual([])
     expect(run.turn).toBe(3)
 
     const poisoned = emptyCorridor()
-    poisoned.floor = 5
+    poisoned.floor = lastFloor
     poisoned.player.position.x = 4
     poisoned.player.health = poisoned.player.poison = 1
     expect(takeTurn(poisoned, 'right').at(-1)).toEqual({ type: 'death', source: 'poison' })
@@ -1002,12 +1116,12 @@ test('the two guards in the second chamber carry a bonus without changing ordina
 })
 
 test('each floor fits one text grid, with the player centred even next to the map boundary', () => {
-    for (let floor = 1; floor <= 5; floor++) {
+    for (let floor = 1; floor <= lastFloor; floor++) {
         const run = Object.assign(createRun(78), createFloor(78, floor))
         run.player.position = { ...run.cave.start }
         const original = structuredClone(run)
         const view = createView(run.cave)
-        for (const [columns, rows] of [[80, 30], [65, 24], [49, 21], [44, 18], [43, 14], [28, 8], [12, 3], [1, 1]]) {
+        for (const [columns, rows] of [[80, 30], [65, 24], [49, 21], [44, 18], [43, 14], [28, 21], [28, 8], [12, 3], [1, 1]]) {
             const lines = view(run, [], columns, rows).map(l => l.replace(/<[^>]*>/g, ''))
             expect(lines.length).toBeLessThanOrEqual(rows)
             expect(lines.every(l => l.length <= columns)).toBe(true)
@@ -1044,7 +1158,7 @@ test('the illustrated menu has staggered lights and the floors have no backdrop 
     const menu = openingScene(80, 24).join('')
     expect(new Set(menu.match(/lamp wick-\d/g)).size).toBe(8)
     expect(menu).toContain('◈')
-    for (let floor = 1; floor <= 5; floor++) {
+    for (let floor = 1; floor <= lastFloor; floor++) {
         const run = Object.assign(createRun(78), createFloor(78, floor))
         run.player.position = { ...run.cave.start }
         const frame = createView(run.cave)(run, [], 80, 30)
@@ -1081,4 +1195,153 @@ test('only active oil lights the terrain with a flickering warm glow', () => {
     run.player.oil = 1
     takeTurn(run, 'wait')
     expect(frame()).not.toContain('flame')
+})
+
+test('each seed scales its own opening encounter to exactly four times the threat before the summit', () => {
+    expect(lastFloor).toBe(15)
+    const threat = (floor: ReturnType<typeof createFloor>) =>
+        floor.monsters.reduce((sum, m) => sum + m.health * m.damage, 0)
+    expect(threat(createFloor(1337, 1))).toBe(16)
+    for (const seed of [0, 1, 5, 89, 1337, 2576, 0xffffffff]) {
+        const run = createRun(seed)
+        const opening = threat(run)
+        let previous = opening
+        for (let floor = 2; floor < lastFloor; floor++) {
+            const level = createFloor(seed, floor, run.openingThreat)
+            const actual = threat(level)
+            expect(actual).toBeGreaterThanOrEqual(previous)
+            expect(actual).toBe(Math.round(opening * (1 + 3 * (floor - 1) / (lastFloor - 2))))
+            expect(level).toEqual(createFloor(seed, floor))
+            previous = actual
+        }
+        expect(previous).toBe(4 * opening)
+    }
+})
+
+test('the first encounter with each hunter belongs to its own biome', () => {
+    const hunters: Kind[] = ['wolf', 'seer', 'knight', 'wraith']
+    for (let floor = 1; floor < lastFloor; floor++) {
+        const kinds = createFloor(1337, floor).monsters.map(m => m.kind)
+        for (const [i, hunter] of hunters.entries()) {
+            const debut = (i + 1) * floorsPerBiome + 1
+            if (floor < debut) expect(kinds).not.toContain(hunter)
+            if (floor >= debut && floor < debut + floorsPerBiome) expect(kinds).toContain(hunter)
+        }
+    }
+})
+
+test('every seer starts directly behind a distinct melee escort', () => {
+    let pairs = 0
+    for (const seed of [0, 1, 5, 89, 1337, 2576]) {
+        for (let floor = 2 * floorsPerBiome + 1; floor < lastFloor; floor++) {
+            const { cave, monsters } = createFloor(seed, floor)
+            const distances = walkingDistances(cave)
+            const escorts = new Set<number>()
+            for (const [i, seer] of monsters.entries()) {
+                if (seer.kind !== 'seer') continue
+                const guard = monsters[i - 1]
+                expect(guard.kind).toBe('beast')
+                expect(distance(guard.position, seer.position)).toBe(1)
+                const tile = index(guard.position)
+                expect(distances[tile]).toBe(distances[index(seer.position)] - 1)
+                expect(escorts.has(tile)).toBe(false)
+                escorts.add(tile)
+                pairs++
+            }
+        }
+    }
+    expect(pairs).toBeGreaterThan(0)
+})
+
+test('wolves pounce on sight, wraiths hunt in the dark and oil slows them', () => {
+    for (const kind of ['wolf', 'wraith'] as const) {
+        const run = corridor(kind)
+        const hunter = run.monsters[0]
+        hunter.position.x = 4
+        run.player.lantern = false
+        takeTurn(run, 'wait')
+        if (kind === 'wolf') {
+            expect(hunter.position.x).toBe(4)
+            takeTurn(run, 'lantern')
+        }
+        expect(hunter.position.x).toBe(2)
+        expect(takeTurn(run, 'wait').at(-1)).toEqual({ type: 'hit', source: kind, damage: kind === 'wolf' ? 2 : 3 })
+    }
+    const lit = corridor('wraith')
+    lit.player.oil = 10
+    lit.monsters[0].position.x = 4
+    takeTurn(lit, 'wait')
+    expect(lit.monsters[0].position.x).toBe(3)
+})
+
+test('a seer marks one fixed tile for a turn, then rests. A stone can break the cast', () => {
+    for (const response of ['wait', 'right', 'stone'] as const) {
+        const run = corridor('seer')
+        const seer = run.monsters[0]
+        seer.position.x = 4
+        run.player.inventory.stone = 1
+        takeTurn(run, 'wait')
+        expect(seer.warning).toEqual([index(run.player.position)])
+        expect(createView(run.cave)(run, [], 40, 12).join('')).toContain('× Shatter')
+        takeTurn(run, response === 'stone' ? { type: 'throw', direction: 'right' } : response)
+        expect(run.player.health).toBe(response === 'wait' ? 7 : 10)
+        expect(seer.warning).toHaveLength(0)
+        if (response === 'stone') expect(seer.health).toBe(2)
+        else {
+            takeTurn(run, 'wait')
+            expect(seer.warning).toHaveLength(0)
+        }
+        takeTurn(run, 'wait')
+        expect(seer.warning).toHaveLength(1)
+    }
+})
+
+test('knight sweeps leave an opening to retreat and never erase other creatures in the warning', () => {
+    const run = corridor('knight')
+    run.cave.layer[2 * WIDTH + 1] = CAVE
+    run.monsters.push({ ...createMonster(() => .5, 'rat'), position: { x: 3, y: 1 } })
+    takeTurn(run, 'wait')
+    expect(run.monsters[0].warning).toEqual([WIDTH + 1, WIDTH + 3])
+    const frame = createView(run.cave)(run, [], 40, 12).join('').replace(/<[^>]+>/g, '')
+    expect(frame).toContain('× Sweep')
+    expect(frame).toContain('☺Kr')
+    takeTurn(run, 'down')
+    expect(run.player.health).toBe(10)
+    takeTurn(run, 'up')
+    takeTurn(run, 'wait')
+    expect(run.player.health).toBe(7)
+})
+
+test('the Golem at half health can wind up immediately after a slam', () => {
+    const run = corridor('golem')
+    const boss = run.monsters[0]
+    boss.health = boss.maxHealth / 2
+    takeTurn(run, 'wait')
+    takeTurn(run, 'wait')
+    expect(run.player.health).toBe(7)
+    expect(takeTurn(run, 'wait').at(-1)).toEqual({ type: 'warning' })
+})
+
+test('a Heart ember increases the run health cap once per shop, including under Glass Heart', () => {
+    const run = emptyCorridor()
+    const { player } = run
+    player.inventory.heart = 1
+    player.inventory['gold-coin'] = 50
+    takeTurn(run, { type: 'use', item: 'heart' })
+    run.merchant = { tile: index(player.position), stock: ['ember'] }
+    expect(merchantPage(run, () => {}).menu![0].detail[0].text).toBe('Max HP +1')
+    const buy = { type: 'buy', item: 'ember' } as const
+    takeTurn(run, buy)
+    expect(player.health).toBe(6)
+    expect(takeTurn(run, buy)).toEqual([])
+    takeTurn(run, { type: 'use', item: 'heart' })
+    expect(player.maxHealth).toBe(12)
+    run.merchant = { tile: index(player.position), stock: ['ember'] }
+    takeTurn(run, buy)
+    expect(player.maxHealth).toBe(14)
+    expect(player.inventory['gold-coin']).toBe(0)
+    run.player.position.x = 4
+    takeTurn(run, 'right')
+    expect(run.player.maxHealth).toBe(14)
+    expect(createRun(run.seed).player.maxHealth).toBe(10)
 })

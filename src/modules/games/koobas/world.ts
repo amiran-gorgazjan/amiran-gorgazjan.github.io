@@ -1,12 +1,14 @@
-import { createMonster, distance, type Kind, type Monster } from './entities'
+import { createMonster, species, type Monster } from './entities'
 import { CAVE, MOUNTAIN, WIDTH } from './enums'
 import { createLayer } from './layers'
-import { placeLoot, relicChest, type Merchant, type Chest } from './loot'
+import { placeLoot, relicChest, shop, type Merchant, type Chest } from './loot'
 import { indexOf } from './paths'
-import { createCaveLayer, addChamber, corridor, createMonsters, floorRandom, type Cave } from './procedural'
+import { createCaveLayer, addChamber, corridor, openingMonsters, floorRandom, type Cave } from './procedural'
 import type { ItemName } from './items'
+import { floorsPerBiome, lastFloor, threatBudget } from './progression'
+import { populate, totalThreat } from './encounters'
 
-export const lastFloor = 5
+export { lastFloor }
 
 function emptyFloor(floor: number, cave: Cave) {
     return {
@@ -18,33 +20,38 @@ function emptyFloor(floor: number, cave: Cave) {
     }
 }
 
-function caves(seed: number, floor: number, random: () => number) {
-    let cave = createCaveLayer(random)
-    let room
-    if (floor > 1) {
+function opening(random: () => number) {
+    const result = emptyFloor(1, createCaveLayer(random))
+    result.monsters = openingMonsters(result.cave, random)
+    return result
+}
+
+function caves(seed: number, floor: number, random: () => number, budget: number) {
+    const minSpawns = Math.ceil(budget / species.beast.health)
+    let cave = createCaveLayer(random, minSpawns)
+    let room = addChamber(cave, random)
+    // Crowded caves occasionally have no space for an isolated chamber.
+    for (let retry = 0; !room && retry < 3; retry++) {
+        cave = retry === 2 ? corridor() : createCaveLayer(random, minSpawns)
         room = addChamber(cave, random)
-        // Crowded caves occasionally have no space for an isolated chamber.
-        for (let retry = 0; !room && retry < 3; retry++) {
-            cave = retry === 2 ? corridor() : createCaveLayer(random)
-            room = addChamber(cave, random)
-        }
     }
     const result = emptyFloor(floor, cave)
-    result.monsters = createMonsters(cave, floor, random)
+    const reserved = new Set<number>()
     if (room) {
-        const guards = floor === 2 ? room.guards : room.guards.slice(0, 1)
-        result.monsters = result.monsters.filter(m => guards.every(p => distance(m.position, p) >= 5))
+        reserved.add(room.treasure)
+        const guards = room.guards.slice(0, floor === 2 ? Math.min(2, budget) : 1)
         for (const position of guards) {
-            const guard = createMonster(random, floor === 2 ? 'rat' : 'beast')
+            const guard = createMonster(random, floor === 2 || budget < species.beast.health ? 'rat' : 'beast')
             if (floor === 2) guard.inventory['gold-coin'] += 4
             result.monsters.push({ ...guard, position })
         }
     }
+    populate(cave, floor, result.monsters, budget, reserved, random)
     return Object.assign(result, placeLoot(cave, result.monsters, floor, seed, random, room?.treasure))
 }
 
 // Build the mine and the summit in local coordinates so either approach can be mirrored.
-function upperFloor(seed: number, floor: number, random: () => number) {
+function upperFloor(seed: number, floor: number, random: () => number, budget: number) {
     const layer = createLayer(MOUNTAIN)
     const forward = random() < 0.5 ? 1 : -1
     const across = random() < 0.5 ? 1 : -1
@@ -58,9 +65,6 @@ function upperFloor(seed: number, floor: number, random: () => number) {
     }
     const length = 32 + Math.floor(random() * 9)
     const result = emptyFloor(floor, { layer, start: point(0), end: point(length) })
-    function spawn(kind: Kind, x: number, y = 0) {
-        result.monsters.push({ ...createMonster(random, kind), position: point(x, y) })
-    }
     function place(item: ItemName, x: number, y = 0) {
         result.ground.set(tile(x, y), { item, count: 1 })
     }
@@ -73,7 +77,7 @@ function upperFloor(seed: number, floor: number, random: () => number) {
         for (const x of [16, length - 7]) {
             for (const y of [-4, 4]) layer[tile(x, y)] = MOUNTAIN
         }
-        spawn('golem', Math.floor((length + 10) / 2))
+        result.monsters.push({ ...createMonster(random, 'golem'), position: point(Math.floor((length + 10) / 2)) })
         return result
     }
 
@@ -100,15 +104,23 @@ function upperFloor(seed: number, floor: number, random: () => number) {
     place(random() < 0.5 ? 'heavy' : 'leather', middle + 2, 8)
     place(random() < 0.5 ? 'sword' : 'hammer', middle - 2, 4)
     result.chest = relicChest(tile(middle, 9), seed, floor)
-    spawn('spider', middle - 3, 6)
-    spawn('goblin', middle + 3, 7)
-    spawn(random() < 0.5 ? 'bat' : 'beast', join, 2)
-    spawn('rat', length - 1, 1)
-    spawn('rat', length - 1, 2)
+    result.merchant = shop(tile(4), random)
+    result.monsters.push({ ...createMonster(random, 'spider'), position: point(middle - 3, 6) })
+    const reserved = new Set([...result.ground.keys(), ...result.traps, result.chest.tile, result.merchant.tile])
+    populate(result.cave, floor, result.monsters, budget, reserved, random)
     return result
 }
 
-export function createFloor(seed: number, floor: number) {
+export function createFloor(seed: number, floor: number, openingThreat?: number) {
     const random = floorRandom(seed, floor)
-    return floor <= 3 ? caves(seed, floor, random) : upperFloor(seed, floor, random)
+    if (floor === 1) {
+        const first = opening(random)
+        return Object.assign(first, placeLoot(first.cave, first.monsters, floor, seed, random))
+    }
+    if (floor === lastFloor) return upperFloor(seed, floor, random, 0)
+    const baseline = openingThreat ?? totalThreat(opening(floorRandom(seed, 1)).monsters)
+    const budget = threatBudget(baseline, floor)
+    return floor === lastFloor - floorsPerBiome
+        ? upperFloor(seed, floor, random, budget)
+        : caves(seed, floor, random, budget)
 }

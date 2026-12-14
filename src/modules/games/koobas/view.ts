@@ -3,12 +3,13 @@ import { FOG, HEIGHT, TRANSPARENT, WIDTH } from './enums'
 import { stairsSealed, type DamageSource, type GameEvent, type Run } from './game'
 import { camera, createLandscape, illuminate } from './graphics'
 import { caveToWalls } from './graphics-cave-to-walls'
-import { items, offers, shortcutKeys, shortcutNames, sight } from './items'
+import { items, offers, salePrice, shortcutKeys, shortcutNames, sight } from './items'
 import { indexOf } from './paths'
 import { createLayer } from './layers'
 import { replaceDeepWallsWithPathTiles } from './procedural-cleanup'
-import { lastFloor } from './world'
-import type { Cell } from './scenery'
+import { biomes, floorsPerBiome } from './progression'
+import { healthState, redEdges } from './health'
+import { renderGrid, textCells, type Cell } from './text-grid'
 import type { Cave } from './procedural'
 
 function status({ player, floor, turn }: Run, width: number, health: string) {
@@ -32,10 +33,10 @@ function status({ player, floor, turn }: Run, width: number, health: string) {
 
 function shortcutBar({ player }: Run, width: number) {
     const size = Math.floor(width / shortcutKeys.length)
-    if (size < 2) return shortcutKeys.join('').slice(0, width)
-    return shortcutKeys.map(key => {
+    if (size < 2) return textCells(shortcutKeys.join('').slice(0, width), 'slots')
+    return shortcutKeys.flatMap(key => {
         const item = player.shortcuts[key]
-        if (!item) return (size >= 6 ? `[${key}] ·` : `${key}·`).padEnd(size)
+        if (!item) return textCells((size >= 6 ? `[${key}] ·` : `${key}·`).padEnd(size), 'slots')
         const name = shortcutNames[item]
         const short = name.slice(0, 2)
         const count = player.inventory[item]
@@ -44,20 +45,27 @@ function shortcutBar({ player }: Run, width: number) {
             `[${key}]${short}×${count}`, `[${key}]${short}${count}`, `${key}${short}${count}`, `${key}${short}`,
         ]
         const slot = labels.find(label => label.length < size) ?? key + items[item].glyph
-        return `<span class="${count ? 'bound' : 'empty'}">${slot.padEnd(size)}</span>`
-    }).join('').trimEnd()
+        return textCells(slot.padEnd(size), count ? 'bound' : 'slots')
+    })
 }
 
 function hud(run: Run, width: number) {
     const { health, maxHealth } = run.player
     const hp = `HP ${health}/${maxHealth}`
-    const color = health < 3 ? '#f65' : health < 6 ? '#ff0' : '#9e9'
+    const critical = healthState(run.player) === 'critical'
+    const color = critical ? '#f65' : health < 6 ? '#ff0' : '#9e9'
     const bar = width >= 74 ? '  ' + '▰'.repeat(health) + '▱'.repeat(maxHealth - health) : ''
     const lines = status(run, width, hp + bar)
-    const hpClass = health < 3 ? 'critical' : 'vital'
-    lines[0] = lines[0].replace(hp + bar, `<span class="${hpClass}" style="color: ${color}">${hp + bar}</span>`)
-    const header = lines.map(line => line.replace(/\[[ih]\]/g, '<span class="key">$&</span>'))
-    header.push(`<span class="slots">${shortcutBar(run, width)}</span>`)
+    const hpClass = critical ? 'critical' : 'vital'
+    const header = lines.map((line, i) => {
+        const meter = i === 0 && line.startsWith(hp + bar) ? hp + bar : ''
+        const cells = textCells(meter, hpClass, color)
+        for (const part of line.slice(meter.length).split(/(\[[ih]\])/)) {
+            cells.push(...textCells(part, part.startsWith('[') ? 'key' : undefined))
+        }
+        return cells
+    })
+    header.push(shortcutBar(run, width))
     return header
 }
 
@@ -106,6 +114,7 @@ export function logEntry(events: GameEvent[], run: Run) {
             case 'drop': parts.push(`− ${items[event.item].name}`); break
             case 'equip': parts.push(`Equipped · ${items[event.item].name}`); break
             case 'remove': parts.push(`Removed · ${items[event.item].name}`); break
+            case 'sell': parts.push(`− ${items[event.item].name}  +${salePrice(event.item)} gold`); break
             case 'buy': parts.push(`+ ${offers[event.item].name}  −${offers[event.item].price} gold`); break
             case 'use': parts.push(items[event.item].name); break
             case 'locked': parts.push('Locked chest'); break
@@ -132,17 +141,24 @@ export function creatureRows(encountered: ReadonlySet<Kind>): [string, string][]
 }
 
 function rule(width: number, floor: number, top: boolean, boss = '') {
-    const progress = Array.from({ length: lastFloor }, (_, i) => i < floor ? '◆' : '◇').join(' ')
+    const progress = biomes.map((_, i) => {
+        const filled = Math.max(0, Math.min(floorsPerBiome, floor - i * floorsPerBiome))
+        return '◆'.repeat(filled) + '◇'.repeat(floorsPerBiome - filled)
+    }).join(' ')
     const center = top ? '╴ ◈ ╶' : boss ? ` ${boss} ` : progress
     const left = Math.floor((width - center.length) / 2) - 1
     const right = width - center.length - left - 2
-    return `<span class="frieze${boss ? ' boss' : ''}">${top ? '╭' : '╰'}${'─'.repeat(left)}<span>${center}</span>${'─'.repeat(right)}${top ? '╮' : '╯'}</span>`
+    return [
+        ...textCells((top ? '╭' : '╰') + '─'.repeat(left), 'frieze'),
+        ...textCells(center, boss ? 'boss' : 'ornament'),
+        ...textCells('─'.repeat(right) + (top ? '╮' : '╯'), 'frieze'),
+    ]
 }
 
 function logLine(text: string, last: boolean) {
     const tone = !last ? 'past' : /Slam|HP −|Poison|Spikes/.test(text) ? 'danger'
         : text.includes('HP +') ? 'healing' : /gold|^\+/.test(text) ? 'treasure' : 'recent'
-    return `<span class="${tone}">${text || ' '}</span>`
+    return textCells(text || ' ', tone)
 }
 
 export function createView(cave: Cave, encountered = new Set<Kind>()) {
@@ -162,7 +178,7 @@ export function createView(cave: Cave, encountered = new Set<Kind>()) {
         const width = Math.min(WIDTH, Math.max(1, columns))
         const header = hud(run, width).slice(0, Math.max(0, rows - 1))
         const logRows = Math.min(2, Math.max(0, rows - header.length - 1))
-        const frame = rows >= 21 && width >= 28
+        const frame = rows >= 21 && width >= Math.max(28, biomes.length * (floorsPerBiome + 1) + 1)
         const height = Math.min(HEIGHT, Math.max(1, rows - header.length - logRows - (frame ? 2 : 0)))
         const view = camera(player.position, width, height)
         const objects = new Map<number, Cell>()
@@ -187,9 +203,13 @@ export function createView(cave: Cave, encountered = new Set<Kind>()) {
                 for (const tile of monster.warning) {
                     if (visible[tile] !== FOG) objects.set(tile, { glyph: '×', color: '#ff6154', effect: 'warning' })
                 }
-                danger = monster.warning.includes(indexOf(player.position))
-                if (danger) boss = '× Slam'
+                if (monster.warning.includes(indexOf(player.position))) {
+                    danger = true
+                    boss = monster.kind === 'seer' ? '× Shatter' : monster.kind === 'knight' ? '× Sweep' : '× Slam'
+                }
             }
+        }
+        for (const monster of monsters) {
             const { x, y } = monster.position
             if (x < view.x || x >= view.x + view.width || y < view.y || y >= view.y + view.height) continue
             const tile = indexOf(monster.position)
@@ -206,7 +226,9 @@ export function createView(cave: Cave, encountered = new Set<Kind>()) {
         }
 
         const color = danger ? '#ff6958' : player.poison ? '#caff66' : player.lantern && player.oil ? '#fff5a9' : '#cde4ff'
-        objects.set(indexOf(player.position), { glyph: '☺', color, effect: danger ? 'hero warning' : 'hero' })
+        const low = healthState(player) !== 'healthy'
+        const glyph = low ? '☹' : '☺'
+        objects.set(indexOf(player.position), { glyph, color, effect: danger ? 'hero warning' : 'hero' })
         const map = landscape(run, visible, objects, view, events)
         if (frame) {
             map.unshift(rule(width, run.floor, true))
@@ -219,6 +241,8 @@ export function createView(cave: Cave, encountered = new Set<Kind>()) {
             if (split > 0) recent.splice(0, recent.length, last.slice(0, split), last.slice(split + 1).trimStart())
         }
         while (recent.length < logRows) recent.push('')
-        return [...header, ...map, ...recent.map((line, i) => logLine(line.slice(0, width), i === logRows - 1 || !recent[1]))]
+        const logLines = recent.map((line, i) => logLine(line.slice(0, width), i === logRows - 1 || !recent[1]))
+        const warning = low && player.health > 0 && !run.escaped
+        return renderGrid([...header, ...map, ...logLines], width, columns, rows, warning ? redEdges : undefined)
     }
 }

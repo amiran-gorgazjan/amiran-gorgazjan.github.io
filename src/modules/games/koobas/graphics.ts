@@ -4,7 +4,9 @@ import type { Position } from './entities'
 import type { GameEvent, Run } from './game'
 import { sight } from './items'
 import { randomAt } from './random'
-import { depths, panorama, type Cell } from './scenery'
+import { biomeIndex } from './progression'
+import { depths, panorama } from './scenery'
+import { blank, renderGrid, type Cell } from './text-grid'
 
 export function illuminate(fogLayer: Layer, caveLayer: Layer, position: Position, visibility = 5) {
     for (let angle = 0; angle < 360; angle += 1) {
@@ -53,28 +55,15 @@ export function camera(center: Position, columns: number, height: number): Camer
     }
 }
 
-function line(cells: Cell[]) {
-    let html = ''
-    for (let i = 0; i < cells.length;) {
-        const { glyph, color, effect } = cells[i++]
-        let text = glyph
-        while (i < cells.length && cells[i].color === color && cells[i].effect === effect) {
-            text += cells[i++].glyph
-        }
-        // Keep fallback fonts (particularly symbols) from displacing the next column.
-        if (!color) html += text
-        else html += `<span class="k-cell ${effect ?? ''}" style="width:${text.length}ch;color:${color}">${text}</span>`
-    }
-    return html
-}
-
-export function openingScene(width: number, height: number) {
+export function openingScene(columns: number, rows: number) {
+    const width = Math.min(columns, WIDTH)
+    const height = Math.min(rows, HEIGHT)
     const sky = panorama(width, height)
-    return Array.from({ length: height }, (_, y) =>
-        line(Array.from({ length: width }, (_, x) => sky[y * width + x] ?? blank)))
+    const lines = Array.from({ length: height }, (_, y) =>
+        Array.from({ length: width }, (_, x) => sky[y * width + x] ?? blank))
+    return renderGrid(lines, width, columns, rows)
 }
 
-const blank = { glyph: ' ', color: '' }
 const moonlight = ['#e1f4ff', '#a8daff', '#77b9ff', '#518ee1', '#3e69a9', '#274677']
 const oil = ['#fffddd', '#fcf2aa', '#f9e482', '#d0af61', '#af8d5a', '#8e7048']
 const cold = ['#a7c7ff', '#81a7df', '#5a81bb', '#375880', '#293f6b', '#1d335a']
@@ -97,12 +86,12 @@ export function createLandscape(walls: Layer, memory: Layer) {
     return (run: Run, visible: Layer, objects: Map<number, Cell>, view: Camera, events: GameEvent[]) => {
         const { x, y, width, height, stride } = view
         const { player, floor } = run
-        const { ink } = depths[floor - 1]
+        const { ink } = depths[biomeIndex(floor)]
         const light = !player.lantern ? cold : player.oil ? oil : moonlight
         const radius = sight(player)
         const pulse = run.turn === 0 ? 'flare' : impact(events)
         const reach = pulse === 'flare' ? radius + 1 : pulse === 'quake' ? 7 : 3.5
-        const lines: string[] = []
+        const lines: Cell[][] = []
         const known = (x: number, y: number) => getValueAt(memory, x, y) === TRANSPARENT
         for (let row = 0; row < height; row++) {
             const cells: Cell[] = []
@@ -152,7 +141,7 @@ export function createLandscape(walls: Layer, memory: Layer) {
                     cells.push({ glyph: '░', color: shade, effect: 'grain ' + flame + wave })
                 } else cells.push(blank)
             }
-            lines.push(line(cells))
+            lines.push(cells)
         }
         return lines
     }

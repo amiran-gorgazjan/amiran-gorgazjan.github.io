@@ -46,22 +46,27 @@ export function createPlayer(character: Character = 'wanderer') {
 export type Player = ReturnType<typeof createPlayer>
 
 export const species = {
-    beast: { name: 'Cave beast', glyph: 'Ψ', health: 3, visibility: 7 },
-    rat: { name: 'Rat', glyph: 'r', health: 1, visibility: 6 },
-    bat: { name: 'Bat', glyph: 'b', health: 2, visibility: 8 },
-    spider: { name: 'Spider', glyph: 's', health: 2, visibility: 6 },
-    goblin: { name: 'Goblin', glyph: 'g', health: 2, visibility: 7 },
-    golem: { name: 'Golem', glyph: 'G', health: 12, visibility: 10 },
+    beast: { damage: 1, name: 'Cave beast', glyph: 'Ψ', health: 3, visibility: 7 },
+    rat: { damage: 1, name: 'Rat', glyph: 'r', health: 1, visibility: 6 },
+    bat: { damage: 1, name: 'Bat', glyph: 'b', health: 2, visibility: 8 },
+    spider: { damage: 1, name: 'Spider', glyph: 's', health: 2, visibility: 6 },
+    goblin: { damage: 1, name: 'Goblin', glyph: 'g', health: 2, visibility: 7 },
+    wolf: { damage: 2, name: 'Root wolf', glyph: 'w', health: 3, visibility: 8 },
+    seer: { damage: 3, name: 'Glass seer', glyph: 'e', health: 3, visibility: 7 },
+    knight: { damage: 3, name: 'Ash knight', glyph: 'K', health: 5, visibility: 7 },
+    wraith: { damage: 3, name: 'Sun wraith', glyph: 'W', health: 4, visibility: 8 },
+    golem: { damage: 3, name: 'Golem', glyph: 'G', health: 20, visibility: 10 },
 }
 export type Kind = keyof typeof species
 
 export function createMonster(random: () => number, kind: Kind) {
-    const { health, visibility } = species[kind]
+    const { health, visibility, damage } = species[kind]
     const inventory = { 'gold-coin': 0, apple: 0 }
     inventory['gold-coin'] = 1 + Math.floor(random() * 4)
-    inventory.apple = random() < (kind === 'rat' ? 0.1 : 0.35) ? 1 : 0
+    const appleChance = kind === 'rat' ? 0.1 : damage > 1 ? 0.15 : 0.35
+    inventory.apple = random() < appleChance ? 1 : 0
     return {
-        kind, health, maxHealth: health, visibility, inventory, damage: kind === 'golem' ? 3 : 1,
+        kind, health, maxHealth: health, visibility, inventory, damage,
         warning: [] as number[],
         position: { x: 0, y: 0 },
         lastSeen: undefined as Position | undefined,
@@ -100,6 +105,7 @@ export function canEntitySeeTarget(entity: Entity, target: Entity, layer: Layer,
 }
 
 export function seesPlayer(monster: Monster, player: Player, layer: Layer) {
-    const range = player.lantern || monster.kind === 'bat' ? monster.visibility : Math.min(2, monster.visibility)
+    const nightVision = monster.kind === 'bat' || monster.kind === 'wraith'
+    const range = player.lantern || nightVision ? monster.visibility : Math.min(2, monster.visibility)
     return canEntitySeeTarget(monster, player, layer, range)
 }

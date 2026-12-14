@@ -24,8 +24,13 @@ export const items = {
 } as const
 
 export type ItemName = keyof typeof items
+export function salePrice(item: ItemName) {
+    return Math.ceil(items[item].price / 3)
+}
+
 export const offers = {
     ...items,
+    ember: { glyph: '♥', name: 'Heart ember', kind: 'upgrade', health: 2, price: 25 },
     backpack: { glyph: ']', name: 'Bigger Backpack', kind: 'upgrade', capacity: 12, price: 50 },
 } as const
 export type Offer = keyof typeof offers
@@ -61,6 +66,10 @@ export function bindShortcut(player: Player, key: string, item: ItemName) {
     if (previous) delete player.shortcuts[previous]
     if (previous !== key) player.shortcuts[key] = item
     return true
+}
+
+export function emberHealth(player: Player) {
+    return offers.ember.health / (player.relics.includes('heart') ? items.heart.factor : 1)
 }
 
 export function pack(player: Player) {

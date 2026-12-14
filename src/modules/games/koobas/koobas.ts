@@ -4,13 +4,14 @@ import { loadAllSounds, playAudio } from './audio-player/audio-player'
 import { createMusic } from './audio-player/music'
 import { characterIds, characters, type Kind } from './entities'
 import { atMerchant, createRun, takeTurn, type Action, type DamageSource, type Direction, type GameEvent } from './game'
-import { HEIGHT, WIDTH } from './enums'
+import { healthState } from './health'
 import { openingScene } from './graphics'
 import { inventoryPage, merchantPage } from './inventory'
 import { isShortcutKey, items, type ItemName } from './items'
 import { directions } from './paths'
 import { journal, resultFor, unlocked } from './records'
 import { chooseCharacter, parseLaunch, recordsText } from './replay'
+import { biomeIndex, lastFloor } from './progression'
 import { depths } from './scenery'
 import { createView, creatureRows, logEntry, sourceName } from './view'
 import { createWindow, type WindowPage } from './window'
@@ -38,7 +39,7 @@ const basics: [WindowPage, ...WindowPage[]] = [
         rows: [
             ['☺', 'You. Each step takes a turn.'],
             ['→', 'Creatures move when you act. Step into one to attack.'],
-            ['↑', 'Climb five floors to the surface.'],
+            ['↑', `Climb ${lastFloor} floors to the surface.`],
         ],
     },
 ]
@@ -101,7 +102,7 @@ async function play(
     async function selectCharacter() {
         music?.play('menu')
         const disconnect = observeTerminalSize(terminalEl, (width, height) => {
-            optimisedDangerousLinePrint(openingScene(Math.min(width, WIDTH), Math.min(height, HEIGHT)))
+            optimisedDangerousLinePrint(openingScene(width, height))
         })
         try {
             return await chooseCharacter(terminalEl)
@@ -138,11 +139,13 @@ async function play(
     }
 
     function render(events: GameEvent[] = []) {
-        const { ink } = depths[run.floor - 1]
+        const biome = biomeIndex(run.floor)
+        const { ink } = depths[biome]
         if (run.escaped) music?.play('victory')
         else if (!run.player.health) music?.play('death')
-        else music?.play(run.floor, run.player.lantern, run.player.oil)
+        else music?.play(biome + 1, run.player.lantern, run.player.oil)
         terminalEl.classList.toggle('oil-lit', run.player.lantern && run.player.oil > 0)
+        terminalEl.dataset.health = run.escaped || !run.player.health ? 'healthy' : healthState(run.player)
         terminalEl.style.setProperty('--rim', ink[3])
         terminalEl.style.setProperty('--lit', ink[4])
         const messages = aiming ? [...log, 'Stone  ← ↑ ↓ →   Esc'] : log
@@ -185,6 +188,7 @@ async function play(
             closeMenu()
             summary?.destroy()
             terminalEl.classList.remove('shake', 'oil-lit')
+            delete terminalEl.dataset.health
             terminalEl.style.removeProperty('--rim')
             terminalEl.style.removeProperty('--lit')
             disconnect()
@@ -264,7 +268,9 @@ async function play(
             animateTurn(action, events)
             soundForTurn(events)
             const last = events.at(-1)
-            if (keepInventory && last?.type !== 'death') {
+            if ((events[0].type === 'buy' || events[0].type === 'sell') && last?.type !== 'death') {
+                menu?.refresh(merchantPage(run, commit))
+            } else if (keepInventory && last?.type !== 'death') {
                 menu?.refresh(inventoryPage(run, commit, useItem, render))
             } else {
                 closeMenu()

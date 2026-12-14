@@ -1,6 +1,8 @@
-import type { Monster } from './entities'
+import { WIDTH } from './enums'
+import { distance, type Monster } from './entities'
 import type { ItemName, Offer, Relic, Weapon, Armour } from './items'
 import { indexOf, walk } from './paths'
+import { biomeIndex, biomes, endsBiome } from './progression'
 import type { Cave } from './procedural'
 
 const weapons: Weapon[] = ['dagger', 'sword', 'spear', 'hammer']
@@ -9,6 +11,11 @@ const relics: Relic[] = ['fang', 'crown', 'heart']
 
 export type Merchant = { tile: number, stock: Offer[] }
 export type Chest = { tile: number, relic: Relic }
+
+export function shop(tile: number, random: () => number): Merchant {
+    const pick = <T>(options: T[]) => options[Math.floor(random() * options.length)]
+    return { tile, stock: ['health-potion', 'antidote', 'oil', pick(weapons), pick(armour), pick(relics), 'ember', 'backpack'] }
+}
 
 export function relicChest(tile: number, seed: number, floor: number): Chest {
     return { tile, relic: relics[(seed + floor) % relics.length] }
@@ -39,9 +46,9 @@ export function placeLoot(cave: Cave, monsters: Monster[], floor: number, seed: 
     }
     let merchant: Merchant | undefined
     let chest: Chest | undefined
-    if (floor % 3 === 0) {
+    if (endsBiome(floor)) {
         const tile = reserve(t => onRoute(t) && fromStart[t] >= 5 && fromStart[t] <= 9)
-        merchant = { tile, stock: ['health-potion', 'antidote', 'oil', pick(weapons), pick(armour), pick(relics), 'backpack'] }
+        merchant = shop(tile, random)
     }
     if (floor >= 3) {
         place(reserve(t => onRoute(t) && fromStart[t] <= length / 3), 'key')
@@ -60,5 +67,13 @@ export function placeLoot(cave: Cave, monsters: Monster[], floor: number, seed: 
     if (floor >= 3) supplies.push('antidote')
     place(reserve(t => !onRoute(t) && fromStart[t] >= 10), pick(supplies))
     place(reserve(t => fromStart[t] > length / 2), floor === 1 ? 'apple' : pick(supplies))
-    return { ground, merchant, chest }
+    const traps = new Set<number>()
+    if (biomeIndex(floor) >= biomes.indexOf('Foundry')) {
+        const tiles = free.filter(tile =>
+            distance({ x: tile % WIDTH, y: Math.floor(tile / WIDTH) }, cave.start) >= 8)
+        while (tiles.length && traps.size < 6) {
+            traps.add(tiles.splice(Math.floor(random() * tiles.length), 1)[0])
+        }
+    }
+    return { ground, merchant, chest, traps }
 }

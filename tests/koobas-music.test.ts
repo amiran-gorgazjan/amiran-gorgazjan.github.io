@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { readVoice, renderScore, sampleRate } from '../src/modules/games/koobas/audio-player/chip'
 import { title, floors, victory, death } from '../src/modules/games/koobas/audio-player/score'
-import { lastFloor } from '../src/modules/games/koobas/world'
+import { biomes } from '../src/modules/games/koobas/progression'
 
 test('the opening motif resolves in D major at the surface', () => {
     const motif = (score: typeof title) => readVoice(score, 'lead').notes.slice(0, 4)
@@ -10,8 +10,8 @@ test('the opening motif resolves in D major at the surface', () => {
     expect(motif(title).map(note => note.start)).toEqual([0, 4, 6, 10])
 })
 
-test('there is one looping theme per floor and two one-shot endings', () => {
-    expect(floors).toHaveLength(lastFloor)
+test('there is one looping theme per biome and two one-shot endings', () => {
+    expect(floors).toHaveLength(biomes.length)
     expect([title, ...floors].some(score => score.ending)).toBe(false)
     expect(death.ending && victory.ending).toBe(true)
 })

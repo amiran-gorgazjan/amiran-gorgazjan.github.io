@@ -2,6 +2,18 @@ export type WindowPage = {
     title: string
     rows: [symbol: string, text: string][]
     menu?: WindowEntry[]
+    columns?: { title: string, empty: string, start: number }[]
+}
+
+function columnAt(page: WindowPage, row: number) {
+    return page.columns?.findLastIndex(column => row >= column.start) ?? 0
+}
+
+function menuRow(page: WindowPage, column: number, offset: number) {
+    if (page.columns && !page.columns[column]) return
+    const start = page.columns?.[column]?.start ?? 0
+    const end = page.columns?.[column + 1]?.start ?? page.menu?.length ?? 0
+    return end > start ? Math.max(start, Math.min(start + offset, end - 1)) : undefined
 }
 
 export type WindowEntry = {
@@ -129,6 +141,19 @@ export function createWindow(
             list.append(term, description)
         }
         menu.replaceChildren()
+        const { columns } = pages[index]
+        dialog.classList.toggle('split-menu', !!columns)
+        const panes = columns?.map(({ title, empty }, column) => {
+            const pane = document.createElement('div')
+            pane.setAttribute('role', 'group')
+            pane.setAttribute('aria-label', title)
+            const heading = document.createElement('strong')
+            heading.textContent = title
+            pane.append(heading)
+            if (menuRow(pages[index], column, 0) === undefined) pane.append(empty)
+            menu.append(pane)
+            return pane
+        })
         pages[index].menu?.forEach(({ label, value }, i) => {
             const button = document.createElement('button')
             button.type = 'button'
@@ -139,7 +164,8 @@ export function createWindow(
             button.onfocus = button.onclick = () => {
                 if (selected !== i) select(i)
             }
-            menu.append(button)
+            const pane = panes?.[columnAt(pages[index], i)] ?? menu
+            pane.append(button)
         })
         select(row)
         previous.hidden = next.hidden = pages.length === 1
@@ -190,11 +216,15 @@ export function createWindow(
             menu.querySelectorAll('span').forEach((suffix, i) => {
                 suffix.textContent = entries[i].value
             })
-        } else if (menu.childElementCount && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-            const count = menu.childElementCount
-            const row = (selected + (event.key === 'ArrowUp' ? -1 : 1) + count) % count
-            const button = menu.children[row] as HTMLButtonElement
-            button.focus()
+        } else if (entries?.length && (event.key === 'ArrowUp' || event.key === 'ArrowDown' ||
+            (pages[index].columns && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')))) {
+            const page = pages[index]
+            const column = columnAt(page, selected)
+            const offset = selected - (page.columns?.[column].start ?? 0)
+            const dx = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+            const dy = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+            const row = menuRow(page, column + dx, offset + dy)
+            if (row !== undefined) menu.querySelectorAll('button')[row].focus()
         } else if (pages.length > 1 && event.key === 'ArrowLeft') showPage(index - 1)
         else if (pages.length > 1 && event.key === 'ArrowRight') showPage(index + 1)
         else return
@@ -221,7 +251,9 @@ export function createWindow(
             const id = pages[index].menu?.[selected]?.id
             const entries = page.menu ?? []
             const match = entries.findIndex(entry => entry.id === id)
-            const row = match >= 0 ? match : Math.max(0, Math.min(selected, entries.length - 1))
+            const column = columnAt(pages[index], selected)
+            const offset = selected - (pages[index].columns?.[column].start ?? 0)
+            const row = match >= 0 ? match : menuRow(page, column, offset) ?? 0
             pages[index] = page
             showPage(index, row)
             if (!dialog.open) open()

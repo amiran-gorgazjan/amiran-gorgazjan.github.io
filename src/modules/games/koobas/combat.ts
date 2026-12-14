@@ -58,6 +58,10 @@ function triggerSpikes(run: Run, monster: Monster, events: GameEvent[]) {
 export function hitMonster(run: Run, target: Monster, damage: number, events: GameEvent[]) {
     target.health = Math.max(0, target.health - damage)
     target.distracted = 0
+    if (target.kind === 'seer' && target.warning.length) {
+        target.warning.length = 0
+        target.recovering = true
+    }
     if (!target.health) kill(run, target, events)
     else events.push({ type: 'attack', target: target.kind, damage })
 }
@@ -83,6 +87,7 @@ export function strike(run: Run, direction: Position, events: GameEvent[]) {
             !sameTile(back, cave.end) && indexOf(back) !== run.merchant?.tile &&
             !monsters.some(m => sameTile(m.position, back))) {
             target.position = back
+            target.warning.length = 0
             target.stunned = true
             triggerSpikes(run, target, events)
         }
@@ -170,7 +175,7 @@ function golemTurn(run: Run, monster: Monster, occupied: Set<number>, events: Ga
         if (warning.includes(indexOf(run.player.position))) attack(run, monster, events)
         warning.length = 0
         if (!seesPlayer(monster, run.player, run.cave.layer)) monster.lastSeen = undefined
-        monster.recovering = true
+        monster.recovering = monster.health > monster.maxHealth / 2
         return
     }
     if (monster.recovering) {
@@ -199,6 +204,32 @@ function golemTurn(run: Run, monster: Monster, occupied: Set<number>, events: Ga
     move(run, monster, occupied, false, events)
 }
 
+function windUp(run: Run, monster: Monster, sees: boolean, events: GameEvent[]) {
+    const { warning, position, kind } = monster
+    const target = run.player.position
+    if (warning.length) {
+        if (warning.includes(indexOf(target))) attack(run, monster, events)
+        warning.length = 0
+        monster.recovering = kind === 'seer'
+        return true
+    }
+    if (monster.recovering) {
+        monster.recovering = false
+        return true
+    }
+    if (kind === 'seer' && sees && distance(position, target) > 1) {
+        warning.push(indexOf(target))
+    } else if (kind === 'knight' && distance(position, target) === 1) {
+        for (const step of steps) {
+            const x = position.x + step.x
+            const y = position.y + step.y
+            if (getValueAt(run.cave.layer, x, y) === CAVE) warning.push(indexOf({ x, y }))
+        }
+    } else return false
+    events.push({ type: 'warning' })
+    return true
+}
+
 function respond(run: Run, monster: Monster, occupied: Set<number>, noise: Int16Array | undefined, events: GameEvent[]) {
     const { player, cave } = run
     if (monster.stunned) {
@@ -223,6 +254,7 @@ function respond(run: Run, monster: Monster, occupied: Set<number>, noise: Int16
     }
     if (monster.kind === 'golem') return golemTurn(run, monster, occupied, events)
     if (!monster.lastSeen) return
+    if ((monster.kind === 'seer' || monster.kind === 'knight') && windUp(run, monster, sees, events)) return
 
     const recovering = monster.recovering
     monster.recovering = false
@@ -244,7 +276,9 @@ function respond(run: Run, monster: Monster, occupied: Set<number>, noise: Int16
         move(run, monster, occupied, true, events)
         monster.fleeing--
     } else {
-        const speed = monster.kind === 'bat' ? 2 : 1
+        const pounce = monster.kind === 'wolf' && sees && distance(monster.position, player.position) >= 3
+        const rush = monster.kind === 'wraith' && !(player.lantern && player.oil)
+        const speed = monster.kind === 'bat' || pounce || rush ? 2 : 1
         for (let i = 0; i < speed; i++) {
             if (!monster.health || sameTile(monster.position, monster.lastSeen)) break
             if (avoidsLight && distance(player.position, monster.position) <= 4) break

@@ -1,5 +1,5 @@
-import { canDrop, cannotBuy, canUseItem, type Action, type Run } from './game'
-import { bindShortcut, equipped, isGear, items, offers, pack, shortcutFor, type ItemName, type Offer, type Weapon } from './items'
+import { canDrop, cannotBuy, cannotSell, canUseItem, type Action, type Run } from './game'
+import { bindShortcut, emberHealth, equipped, isGear, items, offers, pack, salePrice, shortcutFor, type ItemName, type Offer, type Weapon } from './items'
 import type { WindowAction, WindowDetail, WindowEntry, WindowPage } from './window'
 
 function modifier(item: typeof items[Weapon]) {
@@ -15,7 +15,10 @@ function stat(text: string, change = 0): WindowDetail {
 
 function preview({ player }: Run, id: Offer): WindowDetail[] {
     const item = offers[id]
-    if (item.kind === 'upgrade') return [stat(`Pack ${item.capacity} slots`, item.capacity - player.packSize)]
+    if (item.kind === 'upgrade') {
+        if ('health' in item) return [stat(`Max HP +${emberHealth(player)}`, 1)]
+        return [stat(`Pack ${item.capacity} slots`, item.capacity - player.packSize)]
+    }
     if (item.kind === 'weapon') {
         const current = player.weapon && items[player.weapon]
         const stats = [stat(`ATK ${item.damage}`, item.damage - (current?.damage ?? player.damage))]
@@ -96,21 +99,40 @@ export function inventoryPage(
 }
 
 export function merchantPage(run: Run, commit: (action: Action) => void): WindowPage {
-    const gold = run.player.inventory['gold-coin']
-    const menu: WindowEntry[] = (run.merchant?.stock ?? []).map(item => {
-        const { glyph, name, price } = offers[item]
-        const reason = cannotBuy(run, item)
+    const { player, merchant } = run
+    const carried = pack(player)
+    const stock = new Map<Offer, number>()
+    for (const item of merchant?.stock ?? []) stock.set(item, (stock.get(item) ?? 0) + 1)
+
+    function entry(action: Extract<Action, { type: 'buy' | 'sell' }>, count: number): WindowEntry {
+        const { item, type } = action
+        const { glyph, name } = offers[item]
+        const price = action.type === 'buy' ? offers[item].price : salePrice(action.item)
+        const reason = action.type === 'buy' ? cannotBuy(run, item) : cannotSell(run, action.item)
         return {
-            id: item,
-            label: `${glyph} ${name}`,
-            value: `${price} gold`,
+            id: `${type}-${item}`,
+            label: `${glyph} ${name}${count > 1 ? ` ×${count}` : ''}`,
+            value: reason === 'Equipped' ? reason : `${price} gold`,
             detail: preview(run, item),
-            note: reason,
+            note: reason === 'Equipped' ? undefined : reason,
             actions: [{
-                key: ' ', label: 'Space Buy', disabled: !!reason,
-                run: () => commit({ type: 'buy', item }),
+                key: ' ', label: type === 'buy' ? 'Space Buy' : 'Space Sell', disabled: !!reason,
+                run: () => commit(action),
             }],
         }
-    })
-    return { title: `${gold} gold`, rows: menu.length ? [] : [['·', 'Sold out']], menu }
+    }
+
+    const menu = Array.from(stock, ([item, count]) => entry({ type: 'buy', item }, count))
+    for (const item of [...carried, ...equipped(player)]) {
+        if (item !== 'gold-coin') menu.push(entry({ type: 'sell', item }, player.inventory[item]))
+    }
+    return {
+        title: `${player.inventory['gold-coin']} gold`,
+        rows: [],
+        menu,
+        columns: [
+            { title: 'Buy', empty: 'Sold out', start: 0 },
+            { title: `Sell · Pack ${carried.length}/${player.packSize}`, empty: 'Empty', start: stock.size },
+        ],
+    }
 }
