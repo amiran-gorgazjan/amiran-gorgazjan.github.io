@@ -29,6 +29,7 @@
 .terminal.koobas {
     --lit: #74ebeb;
     --rim: #3993ab;
+    position: relative;
     container-type: size;
     cursor: default;
     background: #070b16;
@@ -163,11 +164,20 @@
         15% { color: var(--flash); text-shadow: 0 0 .2em, 0 0 .6em; opacity: 1 }
     }
 }
+.koobas-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: #03071288;
+}
+.koobas-overlay:has(.koobas-window[aria-label=Koobas]) { background: transparent }
+.koobas-overlay:has(.koobas-window:not([open])) { display: none }
 .koobas-window {
-    position: fixed;
-    inset: auto;
-    transform: translate(-50%, -50%);
-    margin: 0;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    max-width: 100%;
+    max-height: 100%;
     width: 43ch;
     padding: 1em 2ch;
     font: inherit;
@@ -180,7 +190,6 @@
     box-shadow: 0 0 1.5em #000c;
     overflow: auto;
 }
-.koobas-window::backdrop { background: #03071288 }
 .koobas-window[aria-label=Koobas] {
     width: 34ch;
     padding: .5em 1ch;
@@ -188,7 +197,6 @@
     box-shadow: none;
     background: #070b16;
 }
-.koobas-window[aria-label=Koobas]::backdrop { background: transparent }
 .koobas-window[aria-label=Koobas] .window-banner { font-size: 1.04em }
 .koobas-window[aria-label=Koobas] .window-detail { min-height: 1.4em; margin-bottom: .7em; text-align: center }
 @container (height >= 20em) {

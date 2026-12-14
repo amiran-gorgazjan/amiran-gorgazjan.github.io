@@ -55,8 +55,8 @@ export function createWindow(
     terminal: HTMLElement, title: string, pages: [WindowPage, ...WindowPage[]],
     actions?: WindowAction[],
 ) {
-    const output = terminal.querySelector<HTMLElement>('#output')!
-    const board = output.childElementCount ? output : terminal
+    const overlay = document.createElement('div')
+    overlay.className = 'koobas-overlay'
     const dialog = document.createElement('dialog')
     dialog.className = 'koobas-window'
     dialog.setAttribute('aria-label', title)
@@ -177,33 +177,15 @@ export function createWindow(
         dialog.scrollTop = 0
     }
 
-    // Modal coordinates are relative to the browser viewport.
-    function position() {
-        if (!dialog.open) return
-        const rect = board.getBoundingClientRect()
-        dialog.style.left = `${rect.left + rect.width / 2}px`
-        dialog.style.top = `${rect.top + rect.height / 2}px`
-        dialog.style.maxWidth = `${rect.width}px`
-        dialog.style.maxHeight = `${rect.height}px`
-    }
-
-    const observer = new ResizeObserver(position)
-    terminal.append(dialog)
+    overlay.append(dialog)
+    terminal.append(overlay)
     previous.onclick = () => showPage(index - 1)
     next.onclick = () => showPage(index + 1)
-    dialog.oncancel = event => {
-        if (actions) event.preventDefault()
-    }
-    dialog.onclick = event => {
+    overlay.onclick = event => {
         event.stopPropagation()
-        if (actions || event.target !== dialog) return
-        const { left, right, top, bottom } = dialog.getBoundingClientRect()
-        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
-            dialog.close()
-        }
-    }
-    dialog.onclose = () => {
-        if (!dialog.open) observer.disconnect()
+        if (event.target !== overlay) return
+        if (actions) dialog.focus()
+        else dialog.close()
     }
     dialog.onkeydown = event => {
         if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
@@ -233,11 +215,8 @@ export function createWindow(
     }
 
     function open() {
-        dialog.showModal()
-        position()
+        dialog.show()
         dialog.scrollTop = 0
-        observer.observe(board)
-        observer.observe(terminal)
     }
 
     return {
@@ -261,9 +240,8 @@ export function createWindow(
             target?.focus()
         },
         destroy() {
-            observer.disconnect()
             dialog.close()
-            dialog.remove()
+            overlay.remove()
         },
     }
 }

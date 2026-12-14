@@ -173,7 +173,7 @@
             drawerOpen = false;
             loadLayout();
             displayLayout();
-            find('dialog[open]')?.close();
+            find('dialog:modal')?.close();
         }
         try {
             sessionStorage.removeItem('closed:' + activeTab.querySelector('a').pathname);
@@ -226,7 +226,8 @@
     }
 
     function focusTerminal() {
-        find(find('#prompt').offsetWidth ? '#prompt' : '#terminal').focus();
+        const dialog = find('#terminal dialog[open]');
+        (dialog || find(find('#prompt').offsetWidth ? '#prompt' : '#terminal')).focus();
     }
     function toggleTerminal() {
         if (drawerOpen) toggle('explorer');
@@ -285,7 +286,7 @@
     });
 
     document.addEventListener('keydown', event => {
-        if (find('dialog[open]')) return;
+        if (find('dialog:modal')) return;
         if (event.key === 'Escape') {
             all('.menus details').forEach(menu => menu.open = false);
             if (drawerOpen) toggle('explorer');
