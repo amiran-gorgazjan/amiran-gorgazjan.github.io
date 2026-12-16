@@ -15,13 +15,4 @@ layout: base.njk
         <a href="/pages/side-projects/">{{ icon('folder') }}Side projects</a>
         <a href="{{ workspace.github }}">{{ icon('github') }}GitHub{{ icon('external') }}</a>
     </div>
-
-    <h2>Recent posts</h2>
-    <ul class="posts">
-        {%- for file in workspace.files %}
-        {%- if file.folder == 'posts' %}
-        <li><a href="{{ file.url }}">{{ icon('markdown') }}{{ file.label }}</a></li>
-        {%- endif %}
-        {%- endfor %}
-    </ul>
 </div>
