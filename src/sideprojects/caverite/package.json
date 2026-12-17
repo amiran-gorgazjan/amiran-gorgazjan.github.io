@@ -20,7 +20,10 @@
     "generate:sfx": "node scripts/generate-placeholder-sfx.mjs",
     "generate:level6": "node scripts/generate-level6.mjs",
     "jscpd": "jscpd src",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "playtest": "node --import tsx scripts/playtest.ts",
+    "playtest:browser": "node scripts/playtest-browser.mjs",
+    "playtest:live": "node --import tsx scripts/check-controller.ts"
   },
   "dependencies": {
     "normalize-wheel-es": "^1.2.0",

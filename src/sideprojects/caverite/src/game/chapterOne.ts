@@ -1,0 +1,22 @@
+export const CHAPTER_ONE_TITLES: readonly string[] = [
+  "First Light",
+  "Under the Roots",
+  "Briar Run",
+  "The Washout",
+  "Sky Hooks",
+  "The Flue",
+  "Heartwood",
+  "Crown Walk",
+  "Deadwood",
+  "Frost Hollow",
+  "Punch Press",
+  "Service Ducts",
+  "The Lockhouse",
+  "First Watch",
+  "Blind Branches",
+  "Express Freight",
+  "Counterweight",
+  "Cold Storage",
+  "Night Shift",
+  "The Last Seed"
+];

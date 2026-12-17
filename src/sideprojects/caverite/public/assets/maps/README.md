@@ -1,14 +1,13 @@
-# Editing the PoC levels in Tiled
+# Editing Caverite levels in Tiled
 
-Open `level1.json` through `level8.json` directly in Tiled 1.10 or newer. Each
-map contains an embedded tileset definition whose image is
-`../../tilesets/poc-ground.png`; keep that relative path when moving or saving
-the map. That PNG is generated from `poc-ground.svg` plus an optional artist
-override sheet — see [Tileset art](#tileset-art).
+Open `chapter-1/level1.json` through `chapter-1/level20.json` directly in
+Tiled 1.10 or newer. The test maps are in `chapter-100` and `chapter-101`.
+Each map embeds a tileset definition. Preserve the relative image path
+`../../tilesets/poc-ground.png` when saving.
 
-PoC maps: `level1.json`, `level2.json`, `level3.json` (Twin Shafts),
-`level4.json` (Offset Zigzag), `level5.json` (Gauntlet), `level6.json`
-(Cold Ascent), `level7.json`, and `level8.json`.
+Run `npm run generate:levels` from the Caverite project after adding or
+renaming maps. Chapter 1 display names live in `src/game/chapterOne.ts`.
+At the standard camera zoom a screen covers 30 × 16.875 tiles.
 
 ## Tileset (local IDs / GIDs with `firstgid` 1)
 

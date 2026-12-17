@@ -4,7 +4,7 @@ import {
   type LevelDefinition,
 } from "@/game/levels.common";
 
-export const LEVEL_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] as const;
+export const LEVEL_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38] as const;
 
 export const LEVELS: Readonly<
   Record<
@@ -14,92 +14,192 @@ export const LEVELS: Readonly<
 > = {
   1: level(
     1,
-    "Chapter 0 - Level 1",
-    "/assets/maps/chapter-0/level1.json",
-  ),
-  2: level(
-    2,
-    "Chapter 0 - Level 2",
-    "/assets/maps/chapter-0/level2.json",
-  ),
-  3: level(
-    3,
-    "Chapter 0 - Level 3",
-    "/assets/maps/chapter-0/level3.json",
-  ),
-  4: level(
-    4,
-    "Chapter 0 - Level 4",
-    "/assets/maps/chapter-0/level4.json",
-  ),
-  5: level(
-    5,
-    "Chapter 0 - Level 5",
-    "/assets/maps/chapter-0/level5.json",
-  ),
-  6: level(
-    6,
-    "Chapter 0 - Level 6",
-    "/assets/maps/chapter-0/level6.json",
-  ),
-  7: level(
-    7,
-    "Chapter 0 - Level 7",
-    "/assets/maps/chapter-0/level7.json",
-  ),
-  8: level(
-    8,
-    "Chapter 0 - Level 8",
-    "/assets/maps/chapter-0/level8.json",
-  ),
-  9: level(
-    9,
-    "Chapter 0 - Level 9",
-    "/assets/maps/chapter-0/level9.json",
-  ),
-  10: level(
-    10,
     "Chapter 1 - Level 1",
     "/assets/maps/chapter-1/level1.json",
   ),
-  11: level(
-    11,
+  2: level(
+    2,
     "Chapter 1 - Level 2",
     "/assets/maps/chapter-1/level2.json",
   ),
-  12: level(
-    12,
+  3: level(
+    3,
     "Chapter 1 - Level 3",
     "/assets/maps/chapter-1/level3.json",
   ),
-  13: level(
-    13,
+  4: level(
+    4,
     "Chapter 1 - Level 4",
     "/assets/maps/chapter-1/level4.json",
   ),
-  14: level(
-    14,
+  5: level(
+    5,
     "Chapter 1 - Level 5",
     "/assets/maps/chapter-1/level5.json",
   ),
-  15: level(
-    15,
+  6: level(
+    6,
     "Chapter 1 - Level 6",
     "/assets/maps/chapter-1/level6.json",
   ),
-  16: level(
-    16,
+  7: level(
+    7,
     "Chapter 1 - Level 7",
     "/assets/maps/chapter-1/level7.json",
   ),
-  17: level(
-    17,
+  8: level(
+    8,
     "Chapter 1 - Level 8",
     "/assets/maps/chapter-1/level8.json",
   ),
-  18: level(
-    18,
+  9: level(
+    9,
     "Chapter 1 - Level 9",
     "/assets/maps/chapter-1/level9.json",
+  ),
+  10: level(
+    10,
+    "Chapter 1 - Level 10",
+    "/assets/maps/chapter-1/level10.json",
+  ),
+  11: level(
+    11,
+    "Chapter 1 - Level 11",
+    "/assets/maps/chapter-1/level11.json",
+  ),
+  12: level(
+    12,
+    "Chapter 1 - Level 12",
+    "/assets/maps/chapter-1/level12.json",
+  ),
+  13: level(
+    13,
+    "Chapter 1 - Level 13",
+    "/assets/maps/chapter-1/level13.json",
+  ),
+  14: level(
+    14,
+    "Chapter 1 - Level 14",
+    "/assets/maps/chapter-1/level14.json",
+  ),
+  15: level(
+    15,
+    "Chapter 1 - Level 15",
+    "/assets/maps/chapter-1/level15.json",
+  ),
+  16: level(
+    16,
+    "Chapter 1 - Level 16",
+    "/assets/maps/chapter-1/level16.json",
+  ),
+  17: level(
+    17,
+    "Chapter 1 - Level 17",
+    "/assets/maps/chapter-1/level17.json",
+  ),
+  18: level(
+    18,
+    "Chapter 1 - Level 18",
+    "/assets/maps/chapter-1/level18.json",
+  ),
+  19: level(
+    19,
+    "Chapter 1 - Level 19",
+    "/assets/maps/chapter-1/level19.json",
+  ),
+  20: level(
+    20,
+    "Chapter 1 - Level 20",
+    "/assets/maps/chapter-1/level20.json",
+  ),
+  21: level(
+    21,
+    "Chapter 100 - Level 1",
+    "/assets/maps/chapter-100/level1.json",
+  ),
+  22: level(
+    22,
+    "Chapter 100 - Level 2",
+    "/assets/maps/chapter-100/level2.json",
+  ),
+  23: level(
+    23,
+    "Chapter 100 - Level 3",
+    "/assets/maps/chapter-100/level3.json",
+  ),
+  24: level(
+    24,
+    "Chapter 100 - Level 4",
+    "/assets/maps/chapter-100/level4.json",
+  ),
+  25: level(
+    25,
+    "Chapter 100 - Level 5",
+    "/assets/maps/chapter-100/level5.json",
+  ),
+  26: level(
+    26,
+    "Chapter 100 - Level 6",
+    "/assets/maps/chapter-100/level6.json",
+  ),
+  27: level(
+    27,
+    "Chapter 100 - Level 7",
+    "/assets/maps/chapter-100/level7.json",
+  ),
+  28: level(
+    28,
+    "Chapter 100 - Level 8",
+    "/assets/maps/chapter-100/level8.json",
+  ),
+  29: level(
+    29,
+    "Chapter 100 - Level 9",
+    "/assets/maps/chapter-100/level9.json",
+  ),
+  30: level(
+    30,
+    "Chapter 101 - Level 1",
+    "/assets/maps/chapter-101/level1.json",
+  ),
+  31: level(
+    31,
+    "Chapter 101 - Level 2",
+    "/assets/maps/chapter-101/level2.json",
+  ),
+  32: level(
+    32,
+    "Chapter 101 - Level 3",
+    "/assets/maps/chapter-101/level3.json",
+  ),
+  33: level(
+    33,
+    "Chapter 101 - Level 4",
+    "/assets/maps/chapter-101/level4.json",
+  ),
+  34: level(
+    34,
+    "Chapter 101 - Level 5",
+    "/assets/maps/chapter-101/level5.json",
+  ),
+  35: level(
+    35,
+    "Chapter 101 - Level 6",
+    "/assets/maps/chapter-101/level6.json",
+  ),
+  36: level(
+    36,
+    "Chapter 101 - Level 7",
+    "/assets/maps/chapter-101/level7.json",
+  ),
+  37: level(
+    37,
+    "Chapter 101 - Level 8",
+    "/assets/maps/chapter-101/level8.json",
+  ),
+  38: level(
+    38,
+    "Chapter 101 - Level 9",
+    "/assets/maps/chapter-101/level9.json",
   ),
 };

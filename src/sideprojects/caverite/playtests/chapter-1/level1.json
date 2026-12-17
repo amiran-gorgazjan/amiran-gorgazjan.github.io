@@ -1,0 +1,149 @@
+{
+  "summary": {
+    "level": 1,
+    "name": "First Light",
+    "seconds": 2.4,
+    "presses": 5,
+    "pressesPerSecond": 2.08,
+    "peakPerSecond": 4,
+    "chordFrames": 1,
+    "ArrowLeft": 0,
+    "ArrowRight": 1,
+    "ArrowUp": 1,
+    "ArrowDown": 0,
+    "Z": 0,
+    "C": 0,
+    "X": 3,
+    "expanded": 11,
+    "timingTrials": 5,
+    "timingFailures": 0
+  },
+  "sha256": "71aa18ff944a1da2ee921f34ee232796044403e1b2236e633446942bf0ae61ac",
+  "log": {
+    "hz": 60,
+    "frames": 144,
+    "changes": [
+      {
+        "frame": 0,
+        "ms": 0,
+        "down": [
+          "ArrowRight",
+          "ArrowUp",
+          "X"
+        ],
+        "up": []
+      },
+      {
+        "frame": 1,
+        "ms": 17,
+        "down": [],
+        "up": [
+          "X"
+        ]
+      },
+      {
+        "frame": 43,
+        "ms": 717,
+        "down": [
+          "X"
+        ],
+        "up": []
+      },
+      {
+        "frame": 44,
+        "ms": 733,
+        "down": [],
+        "up": [
+          "X"
+        ]
+      },
+      {
+        "frame": 86,
+        "ms": 1433,
+        "down": [
+          "X"
+        ],
+        "up": []
+      },
+      {
+        "frame": 87,
+        "ms": 1450,
+        "down": [],
+        "up": [
+          "X"
+        ]
+      },
+      {
+        "frame": 129,
+        "ms": 2150,
+        "down": [],
+        "up": [
+          "ArrowUp"
+        ]
+      },
+      {
+        "frame": 144,
+        "ms": 2400,
+        "down": [],
+        "up": [
+          "ArrowRight"
+        ]
+      }
+    ]
+  },
+  "events": {
+    "dash": 3
+  },
+  "actions": [
+    {
+      "frame": 0,
+      "events": [
+        "dash"
+      ]
+    },
+    {
+      "frame": 43,
+      "events": [
+        "dash"
+      ]
+    },
+    {
+      "frame": 86,
+      "events": [
+        "dash"
+      ]
+    }
+  ],
+  "trials": [
+    {
+      "frame": 0,
+      "button": "X",
+      "offset": 1,
+      "won": true
+    },
+    {
+      "frame": 43,
+      "button": "X",
+      "offset": -1,
+      "won": true
+    },
+    {
+      "frame": 43,
+      "button": "X",
+      "offset": 1,
+      "won": true
+    },
+    {
+      "frame": 86,
+      "button": "X",
+      "offset": -1,
+      "won": true
+    },
+    {
+      "frame": 86,
+      "button": "X",
+      "offset": 1,
+      "won": true
+    }
+  ]
+}

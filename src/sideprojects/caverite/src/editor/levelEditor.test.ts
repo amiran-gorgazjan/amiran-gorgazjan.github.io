@@ -1138,7 +1138,7 @@ describe("serializeEditorMap", () => {
 
   it("round-trips a real Tiled map without dropping fields or autotiling the file", () => {
     const source = JSON.parse(
-      readFileSync("public/assets/maps/chapter-0/level1.json", "utf8"),
+      readFileSync("public/assets/maps/chapter-100/level1.json", "utf8"),
     ) as unknown;
     const editor = enabled(source);
     const painted = paintEditorWorld(editor, 24, 24, false);

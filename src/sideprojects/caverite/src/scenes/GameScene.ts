@@ -1,3 +1,4 @@
+import { GAME_PLAYER_CONFIG } from "@/game/playerConfig";
 import normalizeWheel from "normalize-wheel-es";
 import Phaser from "phaser";
 
@@ -141,14 +142,12 @@ import {
   createPlayerInput,
   createPlayerState,
   createTailState,
-  DEFAULT_PLAYER_CONFIG,
   isTired,
   tailAnchorForStance,
   tailAnchorSolids,
   updatePlayer,
   updatePlayerFly,
   updateTailState,
-  type PlayerConfig,
   type PlayerInput,
   type PlayerState,
   type TailState,
@@ -233,11 +232,6 @@ export interface GameSceneData {
   readonly levelId?: LevelId;
   readonly startInEditor?: boolean;
 }
-
-const POC_PLAYER_CONFIG: Readonly<PlayerConfig> = {
-  ...DEFAULT_PLAYER_CONFIG,
-  jumpSpeed: 200,
-};
 
 const STAMINA_BAR_WIDTH = 78;
 const STAMINA_BAR_HEIGHT = 4;
@@ -441,6 +435,10 @@ export class GameScene extends Phaser.Scene {
   private musicPlayer!: MusicPlayer;
   private staminaBarFill!: Phaser.GameObjects.Rectangle;
   private staminaLabel!: Phaser.GameObjects.Text;
+  public static replayFor?: (url: string) => readonly PlayerInput[] | undefined;
+  private replay: readonly PlayerInput[] | undefined;
+  private replayFrame = 0;
+  private signUntil = 0;
   private signPrompt!: Phaser.GameObjects.Text;
   private checkpointDisplays: Phaser.GameObjects.Rectangle[] = [];
   private spawnDisplay!: Phaser.GameObjects.Rectangle;
@@ -485,6 +483,9 @@ export class GameScene extends Phaser.Scene {
 
   public create(): void {
     const definition = LEVELS[this.levelId];
+    this.replay = import.meta.env.DEV && !this.startInEditor
+      ? GameScene.replayFor?.(definition.mapUrl) : undefined;
+    this.replayFrame = 0;
     this.editor = createLevelEditor(
       cachedTiledData(this, definition.mapKey),
       definition.mapUrl,
@@ -534,8 +535,8 @@ export class GameScene extends Phaser.Scene {
       .rectangle(
         this.level.spawn.x,
         this.level.spawn.y,
-        POC_PLAYER_CONFIG.width,
-        POC_PLAYER_CONFIG.height,
+        GAME_PLAYER_CONFIG.width,
+        GAME_PLAYER_CONFIG.height,
         PLAYER_COLOR,
         0.22,
       )
@@ -578,7 +579,7 @@ export class GameScene extends Phaser.Scene {
 
     this.respawnPoint = { ...this.level.spawn };
     this.activeCheckpointIndex = -1;
-    this.playerState = createPlayerState(this.respawnPoint, POC_PLAYER_CONFIG);
+    this.playerState = createPlayerState(this.respawnPoint, GAME_PLAYER_CONFIG);
     this.enemyViews = createEnemyViews(
       this,
       this.enemyStates,
@@ -606,7 +607,7 @@ export class GameScene extends Phaser.Scene {
       this,
       0,
       0,
-      POC_PLAYER_CONFIG.width / 2,
+      GAME_PLAYER_CONFIG.width / 2,
       PLAYER_COLOR,
       PLAYER_OUTLINE_COLOR,
     ).setVisible(false);
@@ -721,25 +722,29 @@ export class GameScene extends Phaser.Scene {
       canvas.removeEventListener("contextmenu", onContextMenu);
       this.input.off("wheel", onEditorWheel);
     });
+    this.signUntil = 0;
     this.signPrompt = this.add
-      .text(0, 0, "", {
+      .text(this.scale.width / 2, 16, "", {
+        padding: { x: 14, y: 6 },
+        backgroundColor: "#10131aee",
         color: "#f5f7ff",
         fontFamily: "system-ui, sans-serif",
-        fontSize: "9px",
+        fontSize: "17px",
         align: "center",
       })
-      .setOrigin(0.5, 1)
+      .setScrollFactor(0)
+      .setOrigin(0.5, 0)
       .setVisible(false)
       .setDepth(5);
     const hudObjects = this.createHud(definition.title);
-    this.configureCameras(hudObjects);
+    this.configureCameras([...hudObjects, this.signPrompt]);
   }
 
   public override update(_time: number, delta: number): void {
     if (Phaser.Input.Keyboard.JustDown(this.keys.escape)) {
       this.stopSpeedLoops();
       this.musicPlayer.stop();
-      this.scene.start(MenuScene.KEY);
+      this.scene.start(MenuScene.KEY, { levelId: this.levelId });
       return;
     }
     if (Phaser.Input.Keyboard.JustDown(this.keys.hitbox)) {
@@ -752,12 +757,17 @@ export class GameScene extends Phaser.Scene {
     this.updateLevelEditor();
     this.syncEditorPreview();
 
-    const dt = Math.min(delta / 1000, 0.05);
     const editing = this.editor.enabled;
+    if (editing) this.replay = undefined;
+    const dt = this.replay ? 1 / 60 : Math.min(delta / 1000, 0.05);
     const controlsLocked = this.respawnControlLockRemaining > 0;
-    const gameplayInput = controlsLocked
-      ? LOCKED_PLAYER_INPUT
-      : readPlayerInput(this.keys);
+    const gameplayInput = this.replay
+      ? this.replay[this.replayFrame++]
+      : controlsLocked ? LOCKED_PLAYER_INPUT : readPlayerInput(this.keys);
+    if (!gameplayInput) {
+      this.scene.start(MenuScene.KEY, { levelId: this.levelId, message: "Replay ended before the goal" });
+      return;
+    }
     // Dash-start frames have not yet set dashDirection, so predict the
     // vertical intent (dash y == sign(moveY)) to let the dash phase through.
     const dashVerticalIntent =
@@ -774,14 +784,14 @@ export class GameScene extends Phaser.Scene {
           this.playerState,
           dt,
           readEditorFlyInput(this.keys),
-          POC_PLAYER_CONFIG,
+          GAME_PLAYER_CONFIG,
         )
       : updatePlayer(
           this.playerState,
           dt,
           gameplayInput,
           solids,
-          POC_PLAYER_CONFIG,
+          GAME_PLAYER_CONFIG,
           this.level.iceBlocks,
           this.level.leafTiles,
         );
@@ -792,7 +802,7 @@ export class GameScene extends Phaser.Scene {
         dt,
         activeState,
         solids,
-        POC_PLAYER_CONFIG,
+        GAME_PLAYER_CONFIG,
       );
       this.springStates = springUpdate.states;
       activeState = springUpdate.player;
@@ -824,7 +834,7 @@ export class GameScene extends Phaser.Scene {
         dt,
         activeState,
         solids,
-        POC_PLAYER_CONFIG,
+        GAME_PLAYER_CONFIG,
       );
       this.springStates = springUpdate.states;
     }
@@ -951,7 +961,7 @@ export class GameScene extends Phaser.Scene {
     });
     syncSpeedLoopVolumes(this.soundPlayer, bouncedState, {
       dt,
-      maximumFallSpeed: POC_PLAYER_CONFIG.maximumFallSpeed,
+      maximumFallSpeed: GAME_PLAYER_CONFIG.maximumFallSpeed,
       fade: this.speedLoopSync,
     });
     this.playerAnimation = advancePlayerAnimationState(
@@ -971,6 +981,10 @@ export class GameScene extends Phaser.Scene {
     if (rectsOverlap(this.playerState.bounds, this.level.goal)) {
       this.finishLevel();
     } else if (bulletUpdate.hitPlayer || this.shouldRespawn()) {
+      if (this.replay) {
+        this.scene.start(MenuScene.KEY, { levelId: this.levelId, message: `Replay failed on frame ${this.replayFrame - 1}` });
+        return;
+      }
       this.respawnPlayer();
     }
   }
@@ -993,7 +1007,7 @@ export class GameScene extends Phaser.Scene {
   private respawnPlayer(): void {
     this.stopSpeedLoops();
     this.soundPlayer.play("death");
-    this.playerState = createPlayerState(this.respawnPoint, POC_PLAYER_CONFIG);
+    this.playerState = createPlayerState(this.respawnPoint, GAME_PLAYER_CONFIG);
     this.tailState = createTailState(this.playerState.facing);
     // Kickback has no simulation state yet, so the recoil pose plays over the
     // start of the respawn lock, where the player already cannot move.
@@ -1183,7 +1197,7 @@ export class GameScene extends Phaser.Scene {
 
   private createHud(title: string): Phaser.GameObjects.GameObject[] {
     const levelTitle = this.add
-      .text(8, 8, `${title}  •  Esc: menu`, {
+      .text(8, 8, `${this.replay ? "REPLAY  •  " : ""}${title}  •  Esc: menu`, {
         color: "#f5f7ff",
         fontFamily: "system-ui, sans-serif",
         fontSize: "9px",
@@ -1875,13 +1889,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private syncStaminaHud(): void {
-    const maximumStamina = POC_PLAYER_CONFIG.maximumStamina;
+    const maximumStamina = GAME_PLAYER_CONFIG.maximumStamina;
     const displayedStamina = checkStamina(
       this.playerState,
-      POC_PLAYER_CONFIG,
+      GAME_PLAYER_CONFIG,
     );
     const ratio = Phaser.Math.Clamp(displayedStamina / maximumStamina, 0, 1);
-    const color = isTired(this.playerState, POC_PLAYER_CONFIG)
+    const color = isTired(this.playerState, GAME_PLAYER_CONFIG)
       ? 0xff6b6b
       : 0x6ee7b7;
 
@@ -1900,7 +1914,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateTiredFlash(dt: number): void {
-    if (!isTired(this.playerState, POC_PLAYER_CONFIG)) {
+    if (!isTired(this.playerState, GAME_PLAYER_CONFIG)) {
       this.tiredFlashOn = false;
       this.tiredFlashTimer = 0;
       return;
@@ -1933,7 +1947,7 @@ export class GameScene extends Phaser.Scene {
     const selection = selectPlayerAnimation(
       this.playerAnimation,
       this.playerState,
-      POC_PLAYER_CONFIG,
+      GAME_PLAYER_CONFIG,
     );
     applyPlayerAnimation(this.playerSpriteView, selection, bounds.height);
     // The rolling ball tucks everything in; the tail would break its circle.
@@ -1968,18 +1982,11 @@ export class GameScene extends Phaser.Scene {
       rectsOverlap(this.playerState.bounds, sign),
     );
 
-    if (overlapping === undefined) {
-      this.signPrompt.setVisible(false);
-      return;
+    if (overlapping) {
+      this.signPrompt.setText(overlapping.text);
+      this.signUntil = this.time.now + 2500;
     }
-
-    this.signPrompt
-      .setText(overlapping.text)
-      .setPosition(
-        overlapping.x + overlapping.width / 2,
-        overlapping.y - 4,
-      )
-      .setVisible(true);
+    this.signPrompt.setVisible(this.time.now < this.signUntil);
   }
 
   private finishLevel(): void {
@@ -1989,7 +1996,7 @@ export class GameScene extends Phaser.Scene {
     if (next === undefined) {
       this.musicPlayer.stop();
       this.soundPlayer.play("win");
-      this.scene.start(MenuScene.KEY, { message: "You win!" });
+      this.scene.start(MenuScene.KEY, { message: `Chapter ${LEVELS[this.levelId].chapter} complete!`, levelId: this.levelId });
       return;
     }
     this.soundPlayer.play("levelComplete");

@@ -34,5 +34,8 @@ export function levelIdForMapUrl(mapUrl: string): LevelId | undefined {
 
 export function nextLevelId(levelId: LevelId): LevelId | undefined {
   const index = LEVEL_IDS.indexOf(levelId);
-  return index >= 0 ? LEVEL_IDS[index + 1] : undefined;
+  const next = LEVEL_IDS[index + 1];
+  return index >= 0 && next !== undefined && LEVELS[next].chapter === LEVELS[levelId].chapter
+    ? next
+    : undefined;
 }

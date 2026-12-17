@@ -1,0 +1,170 @@
+{
+  "summary": {
+    "level": 2,
+    "name": "Under the Roots",
+    "seconds": 3.55,
+    "presses": 9,
+    "pressesPerSecond": 2.54,
+    "peakPerSecond": 5,
+    "chordFrames": 1,
+    "ArrowLeft": 0,
+    "ArrowRight": 2,
+    "ArrowUp": 2,
+    "ArrowDown": 3,
+    "Z": 0,
+    "C": 0,
+    "X": 2,
+    "expanded": 17,
+    "timingTrials": 3,
+    "timingFailures": 1
+  },
+  "sha256": "de04fbb051f7e8648999956bc3ea82a46b4623e4f10aedb00cbb7f7e1ea7be73",
+  "log": {
+    "hz": 60,
+    "frames": 213,
+    "changes": [
+      {
+        "frame": 0,
+        "ms": 0,
+        "down": [
+          "ArrowRight",
+          "X"
+        ],
+        "up": []
+      },
+      {
+        "frame": 1,
+        "ms": 17,
+        "down": [],
+        "up": [
+          "X"
+        ]
+      },
+      {
+        "frame": 13,
+        "ms": 217,
+        "down": [
+          "ArrowDown"
+        ],
+        "up": []
+      },
+      {
+        "frame": 25,
+        "ms": 417,
+        "down": [
+          "ArrowUp"
+        ],
+        "up": [
+          "ArrowDown"
+        ]
+      },
+      {
+        "frame": 51,
+        "ms": 850,
+        "down": [
+          "ArrowDown"
+        ],
+        "up": [
+          "ArrowRight",
+          "ArrowUp"
+        ]
+      },
+      {
+        "frame": 64,
+        "ms": 1067,
+        "down": [
+          "ArrowRight"
+        ],
+        "up": []
+      },
+      {
+        "frame": 100,
+        "ms": 1667,
+        "down": [],
+        "up": [
+          "ArrowDown"
+        ]
+      },
+      {
+        "frame": 112,
+        "ms": 1867,
+        "down": [
+          "ArrowDown"
+        ],
+        "up": []
+      },
+      {
+        "frame": 124,
+        "ms": 2067,
+        "down": [
+          "ArrowUp"
+        ],
+        "up": [
+          "ArrowDown"
+        ]
+      },
+      {
+        "frame": 202,
+        "ms": 3367,
+        "down": [
+          "X"
+        ],
+        "up": []
+      },
+      {
+        "frame": 203,
+        "ms": 3383,
+        "down": [],
+        "up": [
+          "X"
+        ]
+      },
+      {
+        "frame": 213,
+        "ms": 3550,
+        "down": [],
+        "up": [
+          "ArrowRight",
+          "ArrowUp"
+        ]
+      }
+    ]
+  },
+  "events": {
+    "dash": 2
+  },
+  "actions": [
+    {
+      "frame": 0,
+      "events": [
+        "dash"
+      ]
+    },
+    {
+      "frame": 202,
+      "events": [
+        "dash"
+      ]
+    }
+  ],
+  "trials": [
+    {
+      "frame": 0,
+      "button": "X",
+      "offset": 1,
+      "won": true
+    },
+    {
+      "frame": 202,
+      "button": "X",
+      "offset": -1,
+      "won": false
+    },
+    {
+      "frame": 202,
+      "button": "X",
+      "offset": 1,
+      "won": true
+    }
+  ]
+}

@@ -13,15 +13,36 @@ Open the local URL printed by Vite.
 
 ## How to play
 
-Choose any of the six levels with Up/Down and Enter, or click an option. Use
-the arrow keys for movement: Left/Right currently run, while
-Up/Down aim dashes. Hold toward a wall while airborne to slide down it more
-slowly, or hold Z at the same time to grab the wall at the cost of stamina.
-Press C to jump or wall-jump. Press X to dash in any of eight arrow-key
-directions; with no direction held, the player dashes in their facing
-direction. One dash is available until the player touches the ground. Reach
-the green goal to advance through the sequence; completing Level 6 returns to
-the menu with a win message. Press Escape during a level to return to the menu.
+Use Left/Right to choose a chapter, Up/Down to select a level, and Enter
+to play. You can also click a level. Esc returns to the current selection.
+Touch blue checkpoints to set your respawn and reach the green exit to
+advance. Each chapter ends at the menu.
+
+### Chapter 1 · The Timber Line
+
+- **1–3** — Run with the arrows and jump with C. Hold Down to crawl or
+  roll under roots at speed. Learn the spike timing on broken stumps.
+- **4–7** — Aim X with the arrows for an eight-way dash. Land to recharge.
+  Hold toward a wall to slide, tap C to kick off, or hold Z against the
+  wall and climb with Up/Down. Rest on a ledge to refill stamina.
+- **8–10** — Steer through leaves with the arrows. Keep moving on crumbling
+  blocks. Ice walls allow kicks but prevent grabbing.
+- **11–13** — Dash down onto springs for height. Dash vertically through
+  manhole covers. Carry each key to its door.
+- **14–16** — Watch patrols from inside leaves, cross behind guards, or
+  take a maintenance duct. On open runways, jump during a horizontal or
+  downward-diagonal ground dash for a faster route.
+- **17–20** — Combine the techniques on multi-floor infiltration routes.
+  The Last Seed leads from the vault back to the treetops.
+
+Chapters 100 and 101 preserve the two original sets of test maps.
+
+## Autonomous playtesting
+
+Run `npm run playtest` to solve Chapter 1 and rebuild the button timelines.
+Open the dev server with `?replay` to watch a saved run. See the
+[agent guide](playtests/README.md) for live targeting, browser verification,
+and [per-level statistics](playtests/chapter-1/summary.csv).
 
 ## Editing levels
 
