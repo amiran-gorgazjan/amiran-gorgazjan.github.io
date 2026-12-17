@@ -1,0 +1,549 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="208" viewBox="0 0 128 208" shape-rendering="crispEdges">
+  <defs>
+    <g id="runtime-ground">
+      <rect width="16" height="16" fill="#808080"/>
+    </g>
+    <g id="runtime-ice">
+      <rect width="16" height="16" fill="#2f8fbe"/>
+      <rect x="1" y="1" width="14" height="14" fill="#58c4e8"/>
+      <path d="M2 3h5v2H2zm8 1h4v3h-4zm-6 6h4v2H4z" fill="#91e5f6"/>
+      <path d="M8 1L6 6l3 2-2 6m5-13-2 4 3 3" fill="none" stroke="#2777a5" stroke-width="1"/>
+    </g>
+    <g id="runtime-crumble">
+      <rect width="16" height="16" fill="#665c63"/>
+      <rect x="1" y="1" width="14" height="14" fill="#8f8185"/>
+      <path d="M1 3h14M1 13h14" stroke="#b6a5a4" stroke-width="1"/>
+      <path d="M5 1l2 4-2 3 3 3-1 4m5-14-2 3 2 3-3 4 2 4" fill="none" stroke="#554c55" stroke-width="1"/>
+      <rect x="2" y="2" width="3" height="1" fill="#d0c1b9"/>
+    </g>
+    <g id="runtime-scaffolding">
+      <path d="M1 0h3v16H1zM12 0h3v16h-3zM0 1h16v3H0zM0 12h16v3H0z" fill="#35434d"/>
+      <path d="M3 3l2-1 8 11-2 1zM11 2l2 1-8 11-2-1z" fill="#526673"/>
+      <path d="M2 0h1v16H2zM13 0h1v16h-1zM0 2h16v1H0zM0 13h16v1H0z" fill="#718895"/>
+      <path d="M4 3l1-1 8 11-1 1zM12 2l1 1-8 11-1-1z" fill="#8299a5"/>
+      <rect x="2" y="2" width="2" height="2" fill="#a9bac2"/>
+      <rect x="12" y="12" width="2" height="2" fill="#a9bac2"/>
+    </g>
+    <g id="runtime-tree-trunk">
+      <rect width="16" height="16" fill="#4a2818"/>
+      <rect x="1" width="14" height="16" fill="#6b3e26"/>
+      <rect x="2" width="2" height="16" fill="#8a5434"/>
+      <rect x="5" width="1" height="16" fill="#7a4a2c"/>
+      <rect x="8" width="1" height="16" fill="#4a2818"/>
+      <rect x="11" width="2" height="16" fill="#5c331a"/>
+      <rect x="14" width="1" height="16" fill="#3d1f0e"/>
+      <rect x="8" y="5" width="4" height="4" fill="#3d1f0e"/>
+      <rect x="9" y="6" width="2" height="2" fill="#8a5434"/>
+      <rect x="1" width="14" height="1" fill="#a56b42"/>
+      <rect x="1" y="15" width="14" height="1" fill="#3d1f0e"/>
+    </g>
+    <g id="runtime-tree-leaves">
+      <rect width="16" height="16" fill="#16361c"/>
+      <rect x="1" y="1" width="6" height="5" fill="#2d6b32"/>
+      <rect x="9" y="1" width="6" height="5" fill="#24582c"/>
+      <rect x="5" y="3" width="7" height="6" fill="#3d8a3a"/>
+      <rect x="1" y="7" width="7" height="6" fill="#24582c"/>
+      <rect x="6" y="8" width="8" height="6" fill="#3d8a3a"/>
+      <rect x="2" y="12" width="12" height="3" fill="#2d6b32"/>
+      <rect x="3" y="2" width="2" height="2" fill="#8fd46a"/>
+      <rect x="11" y="3" width="2" height="1" fill="#6bb85a"/>
+      <rect x="8" y="9" width="2" height="2" fill="#8fd46a"/>
+      <rect x="4" y="10" width="1" height="2" fill="#4e9a45"/>
+      <rect x="7" y="6" width="2" height="2" fill="#16361c"/>
+      <rect x="13" y="11" width="2" height="2" fill="#16361c"/>
+      <rect x="1" y="1" width="14" height="1" fill="#4e9a45"/>
+      <rect x="1" y="14" width="14" height="1" fill="#1a3f22"/>
+    </g>
+    <g id="grass-tufts">
+      <path d="M1 16l2.5-8L6 16zm4 0L8 4l3 12zm5 0l2.5-7L16 16z" fill="#2d6b32"/>
+      <path d="M2 16l1.5-5L5 16zm5 0L8 7l2 9zm5.5 0 1.5-4L16 16z" fill="#4e9a45"/>
+      <rect x="3" y="13" width="1" height="3" fill="#8fd46a"/>
+      <rect x="7" y="11" width="1" height="5" fill="#8fd46a"/>
+      <rect x="11" y="14" width="1" height="2" fill="#b6e08a"/>
+    </g>
+    <clipPath id="grass-clip-left-truncated">
+      <rect x="3" width="13" height="16"/>
+    </clipPath>
+    <clipPath id="grass-clip-right-truncated">
+      <rect width="13" height="16"/>
+    </clipPath>
+    <clipPath id="grass-clip-narrow">
+      <rect x="3" width="10" height="16"/>
+    </clipPath>
+
+    <g id="mushroom-up">
+      <rect x="6" y="8" width="4" height="8" fill="#c4a874"/>
+      <rect x="7" y="8" width="2" height="7" fill="#e8d9b0"/>
+      <rect x="5" y="15" width="6" height="1" fill="#8a6e48"/>
+      <rect x="5" y="2" width="6" height="1" fill="#f09890"/>
+      <rect x="3" y="3" width="10" height="1" fill="#e87878"/>
+      <rect x="2" y="4" width="12" height="2" fill="#d45a5a"/>
+      <rect x="3" y="6" width="10" height="1" fill="#d45a5a"/>
+      <rect x="4" y="7" width="8" height="1" fill="#d45a5a"/>
+      <rect x="2" y="4" width="1" height="2" fill="#9a3040"/>
+      <rect x="13" y="4" width="1" height="2" fill="#9a3040"/>
+      <rect x="4" y="8" width="2" height="1" fill="#7a2432"/>
+      <rect x="10" y="8" width="2" height="1" fill="#7a2432"/>
+      <rect x="5" y="4" width="2" height="2" fill="#f5e6c8"/>
+      <rect x="9" y="5" width="2" height="1" fill="#f5e6c8"/>
+      <rect x="7" y="3" width="1" height="1" fill="#fff8e8"/>
+    </g>
+    <g id="mushroom-right">
+      <rect x="0" y="6" width="8" height="4" fill="#c4a874"/>
+      <rect x="1" y="7" width="7" height="2" fill="#e8d9b0"/>
+      <rect x="0" y="5" width="1" height="6" fill="#8a6e48"/>
+      <rect x="13" y="5" width="1" height="6" fill="#f09890"/>
+      <rect x="12" y="3" width="1" height="10" fill="#e87878"/>
+      <rect x="10" y="2" width="2" height="12" fill="#d45a5a"/>
+      <rect x="9" y="3" width="1" height="10" fill="#d45a5a"/>
+      <rect x="8" y="4" width="1" height="8" fill="#d45a5a"/>
+      <rect x="10" y="2" width="2" height="1" fill="#9a3040"/>
+      <rect x="10" y="13" width="2" height="1" fill="#9a3040"/>
+      <rect x="7" y="4" width="1" height="2" fill="#7a2432"/>
+      <rect x="7" y="10" width="1" height="2" fill="#7a2432"/>
+      <rect x="10" y="5" width="2" height="2" fill="#f5e6c8"/>
+      <rect x="10" y="9" width="1" height="2" fill="#f5e6c8"/>
+      <rect x="12" y="7" width="1" height="1" fill="#fff8e8"/>
+    </g>
+    <g id="mushroom-left">
+      <rect x="8" y="6" width="8" height="4" fill="#c4a874"/>
+      <rect x="8" y="7" width="7" height="2" fill="#e8d9b0"/>
+      <rect x="15" y="5" width="1" height="6" fill="#8a6e48"/>
+      <rect x="2" y="5" width="1" height="6" fill="#f09890"/>
+      <rect x="3" y="3" width="1" height="10" fill="#e87878"/>
+      <rect x="4" y="2" width="2" height="12" fill="#d45a5a"/>
+      <rect x="6" y="3" width="1" height="10" fill="#d45a5a"/>
+      <rect x="7" y="4" width="1" height="8" fill="#d45a5a"/>
+      <rect x="4" y="13" width="2" height="1" fill="#9a3040"/>
+      <rect x="4" y="2" width="2" height="1" fill="#9a3040"/>
+      <rect x="8" y="10" width="1" height="2" fill="#7a2432"/>
+      <rect x="8" y="4" width="1" height="2" fill="#7a2432"/>
+      <rect x="4" y="9" width="2" height="2" fill="#f5e6c8"/>
+      <rect x="5" y="5" width="1" height="2" fill="#f5e6c8"/>
+      <rect x="3" y="8" width="1" height="1" fill="#fff8e8"/>
+    </g>
+    <g id="stone-up">
+      <rect x="5" y="8" width="5" height="1" fill="#6e6862"/>
+      <rect x="4" y="9" width="7" height="1" fill="#6e6862"/>
+      <rect x="3" y="10" width="9" height="5" fill="#6e6862"/>
+      <rect x="2" y="12" width="1" height="4" fill="#6e6862"/>
+      <rect x="4" y="10" width="6" height="5" fill="#8f8880"/>
+      <rect x="5" y="9" width="4" height="2" fill="#b8b1a8"/>
+      <rect x="6" y="11" width="2" height="1" fill="#5a8f4a"/>
+      <rect x="3" y="15" width="9" height="1" fill="#4a4540"/>
+      <rect x="11" y="13" width="3" height="3" fill="#5e5954"/>
+      <rect x="12" y="12" width="2" height="1" fill="#5e5954"/>
+      <rect x="12" y="14" width="1" height="1" fill="#807a74"/>
+      <rect x="11" y="15" width="3" height="1" fill="#3f3b38"/>
+    </g>
+    <!-- Outside leaf edges: canopy fringe anchored at the edge touching the
+         leaf. Up sits above a leaf (fringe at the bottom), down below it,
+         left to its left (fringe at the right), right to its right.
+         Transparent elsewhere so directions stack on one cell. -->
+    <g id="outside-leaf-up">
+      <rect y="11" width="16" height="4" fill="#24582c"/>
+      <rect y="11" width="16" height="1" fill="#3d8a3a"/>
+      <circle cx="4" cy="11" r="2" fill="#2d6b32"/>
+      <circle cx="8" cy="10" r="2.5" fill="#3d8a3a"/>
+      <circle cx="12" cy="11" r="2" fill="#2d6b32"/>
+      <rect x="3" y="9" width="2" height="1" fill="#8fd46a"/>
+      <rect x="7" y="7" width="2" height="1" fill="#8fd46a"/>
+      <rect x="11" y="9" width="2" height="1" fill="#6bb85a"/>
+      <rect x="2" y="13" width="1" height="1" fill="#16361c"/>
+      <rect x="13" y="13" width="1" height="1" fill="#16361c"/>
+      <rect y="15" width="16" height="1" fill="#16361c"/>
+    </g>
+    <g id="outside-leaf-down">
+      <rect y="1" width="16" height="4" fill="#24582c"/>
+      <rect y="1" width="16" height="1" fill="#3d8a3a"/>
+      <circle cx="4" cy="4" r="2" fill="#2d6b32"/>
+      <circle cx="8" cy="5" r="2.5" fill="#3d8a3a"/>
+      <circle cx="12" cy="4" r="2" fill="#2d6b32"/>
+      <rect x="3" y="6" width="2" height="1" fill="#8fd46a"/>
+      <rect x="7" y="7" width="2" height="1" fill="#8fd46a"/>
+      <rect x="11" y="6" width="2" height="1" fill="#6bb85a"/>
+      <rect x="2" y="2" width="1" height="1" fill="#16361c"/>
+      <rect x="13" y="2" width="1" height="1" fill="#16361c"/>
+      <rect width="16" height="1" fill="#16361c"/>
+    </g>
+    <g id="outside-leaf-left">
+      <rect x="11" width="4" height="16" fill="#24582c"/>
+      <rect x="11" width="1" height="16" fill="#3d8a3a"/>
+      <circle cx="11" cy="4" r="2" fill="#2d6b32"/>
+      <circle cx="10" cy="8" r="2.5" fill="#3d8a3a"/>
+      <circle cx="11" cy="12" r="2" fill="#2d6b32"/>
+      <rect x="9" y="3" width="1" height="2" fill="#8fd46a"/>
+      <rect x="7" y="7" width="1" height="2" fill="#8fd46a"/>
+      <rect x="9" y="11" width="1" height="2" fill="#6bb85a"/>
+      <rect x="13" y="2" width="1" height="1" fill="#16361c"/>
+      <rect x="13" y="13" width="1" height="1" fill="#16361c"/>
+      <rect x="15" width="1" height="16" fill="#16361c"/>
+    </g>
+    <g id="outside-leaf-right">
+      <rect x="1" width="4" height="16" fill="#24582c"/>
+      <rect x="4" width="1" height="16" fill="#3d8a3a"/>
+      <circle cx="4" cy="4" r="2" fill="#2d6b32"/>
+      <circle cx="5" cy="8" r="2.5" fill="#3d8a3a"/>
+      <circle cx="4" cy="12" r="2" fill="#2d6b32"/>
+      <rect x="6" y="3" width="1" height="2" fill="#8fd46a"/>
+      <rect x="7" y="7" width="1" height="2" fill="#8fd46a"/>
+      <rect x="6" y="11" width="1" height="2" fill="#6bb85a"/>
+      <rect x="2" y="2" width="1" height="1" fill="#16361c"/>
+      <rect x="2" y="13" width="1" height="1" fill="#16361c"/>
+      <rect width="1" height="16" fill="#16361c"/>
+    </g>
+
+    <!-- Bright edges are present only where the corresponding N/E/S/W bit is absent. -->
+    <g id="edges-0">
+      <rect width="16" height="1"/><rect x="15" width="1" height="16"/>
+      <rect y="15" width="16" height="1"/><rect width="1" height="16"/>
+    </g>
+    <g id="edges-1">
+      <rect x="15" width="1" height="16"/><rect y="15" width="16" height="1"/>
+      <rect width="1" height="16"/>
+    </g>
+    <g id="edges-2">
+      <rect width="16" height="1"/><rect y="15" width="16" height="1"/>
+      <rect width="1" height="16"/>
+    </g>
+    <g id="edges-3">
+      <rect y="15" width="16" height="1"/><rect width="1" height="16"/>
+    </g>
+    <g id="edges-4">
+      <rect width="16" height="1"/><rect x="15" width="1" height="16"/>
+      <rect width="1" height="16"/>
+    </g>
+    <g id="edges-5">
+      <rect x="15" width="1" height="16"/><rect width="1" height="16"/>
+    </g>
+    <g id="edges-6">
+      <rect width="16" height="1"/><rect width="1" height="16"/>
+    </g>
+    <g id="edges-7"><rect width="1" height="16"/></g>
+    <g id="edges-8">
+      <rect width="16" height="1"/><rect x="15" width="1" height="16"/>
+      <rect y="15" width="16" height="1"/>
+    </g>
+    <g id="edges-9">
+      <rect x="15" width="1" height="16"/><rect y="15" width="16" height="1"/>
+    </g>
+    <g id="edges-10">
+      <rect width="16" height="1"/><rect y="15" width="16" height="1"/>
+    </g>
+    <g id="edges-11"><rect y="15" width="16" height="1"/></g>
+    <g id="edges-12">
+      <rect width="16" height="1"/><rect x="15" width="1" height="16"/>
+    </g>
+    <g id="edges-13"><rect x="15" width="1" height="16"/></g>
+    <g id="edges-14"><rect width="16" height="1"/></g>
+    <g id="edges-15"/>
+
+    <g id="ground-0"><use href="#runtime-ground"/><use href="#edges-0" fill="#a8a8a8"/></g>
+    <g id="ground-1"><use href="#runtime-ground"/><use href="#edges-1" fill="#a8a8a8"/></g>
+    <g id="ground-2"><use href="#runtime-ground"/><use href="#edges-2" fill="#a8a8a8"/></g>
+    <g id="ground-3"><use href="#runtime-ground"/><use href="#edges-3" fill="#a8a8a8"/></g>
+    <g id="ground-4"><use href="#runtime-ground"/><use href="#edges-4" fill="#a8a8a8"/></g>
+    <g id="ground-5"><use href="#runtime-ground"/><use href="#edges-5" fill="#a8a8a8"/></g>
+    <g id="ground-6"><use href="#runtime-ground"/><use href="#edges-6" fill="#a8a8a8"/></g>
+    <g id="ground-7"><use href="#runtime-ground"/><use href="#edges-7" fill="#a8a8a8"/></g>
+    <g id="ground-8"><use href="#runtime-ground"/><use href="#edges-8" fill="#a8a8a8"/></g>
+    <g id="ground-9"><use href="#runtime-ground"/><use href="#edges-9" fill="#a8a8a8"/></g>
+    <g id="ground-10"><use href="#runtime-ground"/><use href="#edges-10" fill="#a8a8a8"/></g>
+    <g id="ground-11"><use href="#runtime-ground"/><use href="#edges-11" fill="#a8a8a8"/></g>
+    <g id="ground-12"><use href="#runtime-ground"/><use href="#edges-12" fill="#a8a8a8"/></g>
+    <g id="ground-13"><use href="#runtime-ground"/><use href="#edges-13" fill="#a8a8a8"/></g>
+    <g id="ground-14"><use href="#runtime-ground"/><use href="#edges-14" fill="#a8a8a8"/></g>
+    <g id="ground-15"><use href="#runtime-ground"/><use href="#edges-15" fill="#a8a8a8"/></g>
+
+    <g id="ice-0"><use href="#runtime-ice"/><use href="#edges-0" fill="#b9f3ff"/></g>
+    <g id="ice-1"><use href="#runtime-ice"/><use href="#edges-1" fill="#b9f3ff"/></g>
+    <g id="ice-2"><use href="#runtime-ice"/><use href="#edges-2" fill="#b9f3ff"/></g>
+    <g id="ice-3"><use href="#runtime-ice"/><use href="#edges-3" fill="#b9f3ff"/></g>
+    <g id="ice-4"><use href="#runtime-ice"/><use href="#edges-4" fill="#b9f3ff"/></g>
+    <g id="ice-5"><use href="#runtime-ice"/><use href="#edges-5" fill="#b9f3ff"/></g>
+    <g id="ice-6"><use href="#runtime-ice"/><use href="#edges-6" fill="#b9f3ff"/></g>
+    <g id="ice-7"><use href="#runtime-ice"/><use href="#edges-7" fill="#b9f3ff"/></g>
+    <g id="ice-8"><use href="#runtime-ice"/><use href="#edges-8" fill="#b9f3ff"/></g>
+    <g id="ice-9"><use href="#runtime-ice"/><use href="#edges-9" fill="#b9f3ff"/></g>
+    <g id="ice-10"><use href="#runtime-ice"/><use href="#edges-10" fill="#b9f3ff"/></g>
+    <g id="ice-11"><use href="#runtime-ice"/><use href="#edges-11" fill="#b9f3ff"/></g>
+    <g id="ice-12"><use href="#runtime-ice"/><use href="#edges-12" fill="#b9f3ff"/></g>
+    <g id="ice-13"><use href="#runtime-ice"/><use href="#edges-13" fill="#b9f3ff"/></g>
+    <g id="ice-14"><use href="#runtime-ice"/><use href="#edges-14" fill="#b9f3ff"/></g>
+    <g id="ice-15"><use href="#runtime-ice"/><use href="#edges-15" fill="#b9f3ff"/></g>
+
+    <g id="crumble-0"><use href="#runtime-crumble"/><use href="#edges-0" fill="#d0c1b9"/></g>
+    <g id="crumble-1"><use href="#runtime-crumble"/><use href="#edges-1" fill="#d0c1b9"/></g>
+    <g id="crumble-2"><use href="#runtime-crumble"/><use href="#edges-2" fill="#d0c1b9"/></g>
+    <g id="crumble-3"><use href="#runtime-crumble"/><use href="#edges-3" fill="#d0c1b9"/></g>
+    <g id="crumble-4"><use href="#runtime-crumble"/><use href="#edges-4" fill="#d0c1b9"/></g>
+    <g id="crumble-5"><use href="#runtime-crumble"/><use href="#edges-5" fill="#d0c1b9"/></g>
+    <g id="crumble-6"><use href="#runtime-crumble"/><use href="#edges-6" fill="#d0c1b9"/></g>
+    <g id="crumble-7"><use href="#runtime-crumble"/><use href="#edges-7" fill="#d0c1b9"/></g>
+    <g id="crumble-8"><use href="#runtime-crumble"/><use href="#edges-8" fill="#d0c1b9"/></g>
+    <g id="crumble-9"><use href="#runtime-crumble"/><use href="#edges-9" fill="#d0c1b9"/></g>
+    <g id="crumble-10"><use href="#runtime-crumble"/><use href="#edges-10" fill="#d0c1b9"/></g>
+    <g id="crumble-11"><use href="#runtime-crumble"/><use href="#edges-11" fill="#d0c1b9"/></g>
+    <g id="crumble-12"><use href="#runtime-crumble"/><use href="#edges-12" fill="#d0c1b9"/></g>
+    <g id="crumble-13"><use href="#runtime-crumble"/><use href="#edges-13" fill="#d0c1b9"/></g>
+    <g id="crumble-14"><use href="#runtime-crumble"/><use href="#edges-14" fill="#d0c1b9"/></g>
+    <g id="crumble-15"><use href="#runtime-crumble"/><use href="#edges-15" fill="#d0c1b9"/></g>
+
+    <g id="scaffolding-0"><use href="#runtime-scaffolding"/><use href="#edges-0" fill="#a9bac2"/></g>
+    <g id="scaffolding-1"><use href="#runtime-scaffolding"/><use href="#edges-1" fill="#a9bac2"/></g>
+    <g id="scaffolding-2"><use href="#runtime-scaffolding"/><use href="#edges-2" fill="#a9bac2"/></g>
+    <g id="scaffolding-3"><use href="#runtime-scaffolding"/><use href="#edges-3" fill="#a9bac2"/></g>
+    <g id="scaffolding-4"><use href="#runtime-scaffolding"/><use href="#edges-4" fill="#a9bac2"/></g>
+    <g id="scaffolding-5"><use href="#runtime-scaffolding"/><use href="#edges-5" fill="#a9bac2"/></g>
+    <g id="scaffolding-6"><use href="#runtime-scaffolding"/><use href="#edges-6" fill="#a9bac2"/></g>
+    <g id="scaffolding-7"><use href="#runtime-scaffolding"/><use href="#edges-7" fill="#a9bac2"/></g>
+    <g id="scaffolding-8"><use href="#runtime-scaffolding"/><use href="#edges-8" fill="#a9bac2"/></g>
+    <g id="scaffolding-9"><use href="#runtime-scaffolding"/><use href="#edges-9" fill="#a9bac2"/></g>
+    <g id="scaffolding-10"><use href="#runtime-scaffolding"/><use href="#edges-10" fill="#a9bac2"/></g>
+    <g id="scaffolding-11"><use href="#runtime-scaffolding"/><use href="#edges-11" fill="#a9bac2"/></g>
+    <g id="scaffolding-12"><use href="#runtime-scaffolding"/><use href="#edges-12" fill="#a9bac2"/></g>
+    <g id="scaffolding-13"><use href="#runtime-scaffolding"/><use href="#edges-13" fill="#a9bac2"/></g>
+    <g id="scaffolding-14"><use href="#runtime-scaffolding"/><use href="#edges-14" fill="#a9bac2"/></g>
+    <g id="scaffolding-15"><use href="#runtime-scaffolding"/><use href="#edges-15" fill="#a9bac2"/></g>
+
+    <!-- Ground pipe strips: 6px metal pipe with 10px of ground beside it. -->
+    <g id="ground-pipe-h-top">
+      <rect width="16" height="6" fill="#4a525a"/>
+      <rect y="1" width="16" height="4" fill="#6b7681"/>
+      <rect width="16" height="1" fill="#c8d2db"/>
+      <rect y="5" width="16" height="1" fill="#1e2328"/>
+      <rect x="4" y="1" width="1" height="4" fill="#2a4534"/>
+      <rect x="11" y="1" width="1" height="4" fill="#2a4534"/>
+      <rect x="7" y="2" width="2" height="1" fill="#c9a86a"/>
+    </g>
+    <g id="ground-pipe-h-bottom">
+      <rect width="16" height="6" fill="#4a525a"/>
+      <rect y="1" width="16" height="4" fill="#6b7681"/>
+      <rect width="16" height="1" fill="#1e2328"/>
+      <rect y="5" width="16" height="1" fill="#c8d2db"/>
+      <rect x="4" y="1" width="1" height="4" fill="#2a4534"/>
+      <rect x="11" y="1" width="1" height="4" fill="#2a4534"/>
+      <rect x="7" y="3" width="2" height="1" fill="#c9a86a"/>
+    </g>
+    <g id="ground-pipe-v-left">
+      <rect width="6" height="16" fill="#4a525a"/>
+      <rect x="1" width="4" height="16" fill="#6b7681"/>
+      <rect width="1" height="16" fill="#c8d2db"/>
+      <rect x="5" width="1" height="16" fill="#1e2328"/>
+      <rect width="6" height="1" fill="#c8d2db"/>
+      <rect y="15" width="6" height="1" fill="#1e2328"/>
+      <rect x="1" y="4" width="4" height="1" fill="#2a4534"/>
+      <rect x="1" y="11" width="4" height="1" fill="#2a4534"/>
+      <rect x="2" y="7" width="2" height="1" fill="#c9a86a"/>
+    </g>
+    <g id="ground-pipe-v-right">
+      <rect width="6" height="16" fill="#4a525a"/>
+      <rect x="1" width="4" height="16" fill="#6b7681"/>
+      <rect width="1" height="16" fill="#1e2328"/>
+      <rect x="5" width="1" height="16" fill="#c8d2db"/>
+      <rect width="6" height="1" fill="#c8d2db"/>
+      <rect y="15" width="6" height="1" fill="#1e2328"/>
+      <rect x="1" y="4" width="4" height="1" fill="#2a4534"/>
+      <rect x="1" y="11" width="4" height="1" fill="#2a4534"/>
+      <rect x="2" y="7" width="2" height="1" fill="#c9a86a"/>
+    </g>
+
+    <g id="ground-pipe-top"><use href="#runtime-ground"/><use href="#ground-pipe-h-top"/></g>
+    <g id="ground-pipe-bottom"><use href="#runtime-ground"/><use href="#ground-pipe-h-bottom" transform="translate(0 10)"/></g>
+    <g id="ground-pipe-left"><use href="#runtime-ground"/><use href="#ground-pipe-v-left"/></g>
+    <g id="ground-pipe-right"><use href="#runtime-ground"/><use href="#ground-pipe-v-right" transform="translate(10 0)"/></g>
+    <g id="ground-pipe-top-left"><use href="#runtime-ground"/><use href="#ground-pipe-h-top"/><use href="#ground-pipe-v-left"/></g>
+    <g id="ground-pipe-top-right"><use href="#runtime-ground"/><use href="#ground-pipe-h-top"/><use href="#ground-pipe-v-right" transform="translate(10 0)"/></g>
+    <g id="ground-pipe-bottom-left"><use href="#runtime-ground"/><use href="#ground-pipe-h-bottom" transform="translate(0 10)"/><use href="#ground-pipe-v-left"/></g>
+    <g id="ground-pipe-bottom-right"><use href="#runtime-ground"/><use href="#ground-pipe-h-bottom" transform="translate(0 10)"/><use href="#ground-pipe-v-right" transform="translate(10 0)"/></g>
+
+    <!-- 6×6 pipe cap: highlights on top and left, inner shadow on right and bottom. -->
+    <g id="ground-pipe-quarter-cap">
+      <rect width="6" height="6" fill="#4a525a"/>
+      <rect x="1" y="1" width="4" height="4" fill="#6b7681"/>
+      <rect width="6" height="1" fill="#c8d2db"/>
+      <rect width="1" height="6" fill="#c8d2db"/>
+      <rect x="5" width="1" height="6" fill="#1e2328"/>
+      <rect y="5" width="6" height="1" fill="#1e2328"/>
+      <rect x="2" y="2" width="1" height="2" fill="#2a4534"/>
+      <rect x="3" y="2" width="1" height="1" fill="#c9a86a"/>
+    </g>
+    <g id="ground-pipe-quarter-top-left"><use href="#runtime-ground"/><use href="#ground-pipe-quarter-cap"/></g>
+    <g id="ground-pipe-quarter-top-right"><use href="#runtime-ground"/><use href="#ground-pipe-quarter-cap" transform="translate(16 0) scale(-1 1)"/></g>
+    <g id="ground-pipe-quarter-bottom-left"><use href="#runtime-ground"/><use href="#ground-pipe-quarter-cap" transform="translate(0 16) scale(1 -1)"/></g>
+    <g id="ground-pipe-quarter-bottom-right"><use href="#runtime-ground"/><use href="#ground-pipe-quarter-cap" transform="translate(16 16) scale(-1 -1)"/></g>
+    <g id="ground-pipe-quarter-top-left-air"><use href="#ground-pipe-quarter-cap"/></g>
+    <g id="ground-pipe-quarter-top-right-air"><use href="#ground-pipe-quarter-cap" transform="translate(16 0) scale(-1 1)"/></g>
+    <g id="ground-pipe-quarter-bottom-left-air"><use href="#ground-pipe-quarter-cap" transform="translate(0 16) scale(1 -1)"/></g>
+    <g id="ground-pipe-quarter-bottom-right-air"><use href="#ground-pipe-quarter-cap" transform="translate(16 16) scale(-1 -1)"/></g>
+  </defs>
+
+  <rect width="16" height="16" fill="#808080"/>
+  <!-- Tile 2: wooden post sign (x=16..32) -->
+  <rect x="23" y="6" width="2" height="10" fill="#2f2941"/>
+  <rect x="18" y="2" width="12" height="7" fill="#c4a574"/>
+  <rect x="19" y="3" width="10" height="1" fill="#8a6f45"/>
+  <rect x="19" y="5" width="10" height="1" fill="#8a6f45"/>
+  <!-- Tile 3: upward spikes (x=32..48) -->
+  <path d="M32 16l2.67-10L37.33 16zm5.33 0L40 6l2.67 10zm5.34 0L45.33 6 48 16z" fill="#d94a5c"/>
+  <path d="M33 16l1.67-6L36.33 16zm5.33 0L40 10l1.67 6zm5.34 0L46.67 10 48 16z" fill="#ff8fa3"/>
+  <!-- Tile 4: downward / top spikes (x=48..64) -->
+  <path d="M48 0l2.67 10L53.33 0zm5.33 0L56 10l2.67-10zm5.34 0L61.33 10 64 0z" fill="#d94a5c"/>
+  <path d="M49 0l1.67 6L52.33 0zm5.33 0L56 6l1.67-6zm5.34 0L62.67 6 64 0z" fill="#ff8fa3"/>
+  <!-- Tile 5: left spikes (x=64..80) -->
+  <path d="M80 0L70 2.67 80 5.33zm0 5.33L70 8l10 2.67zm0 5.34L70 13.33 80 16z" fill="#d94a5c"/>
+  <path d="M80 1l-6 1.67L80 4.33zm0 5.33L74 8l6 1.67zm0 5.34L74 14.33 80 16z" fill="#ff8fa3"/>
+  <!-- Tile 6: right spikes (x=80..96) -->
+  <path d="M80 0l10 2.67L80 5.33zm0 5.33L90 8l-10 2.67zm0 5.34L90 13.33 80 16z" fill="#d94a5c"/>
+  <path d="M80 1l6 1.67L80 4.33zm0 5.33L86 8l-6 1.67zm0 5.34L86 14.33 80 16z" fill="#ff8fa3"/>
+  <!-- Tile 7: Ice Block. Runtime derives floor/wall behavior from contact side. -->
+  <rect x="96" width="16" height="16" fill="#2f8fbe"/>
+  <path d="M96 0h16v3H96z" fill="#b9f3ff"/>
+  <path d="M97 4h14v11H97z" fill="#58c4e8"/>
+  <path d="M98 5h5v2h-5zm8 1h4v3h-4zm-6 6h4v2h-4z" fill="#91e5f6"/>
+  <path d="M104 3l-2 5 3 2-2 5m5-12l-2 4 3 3" fill="none" stroke="#2777a5" stroke-width="1"/>
+  <path d="M96 15h16" stroke="#1f638d" stroke-width="2"/>
+  <!-- Tile 8: connected Celeste-style crumble platform. -->
+  <rect x="112" width="16" height="16" fill="#665c63"/>
+  <rect x="113" y="1" width="14" height="14" fill="#8f8185"/>
+  <path d="M113 3h14M113 13h14" stroke="#b6a5a4" stroke-width="1"/>
+  <path d="M117 1l2 4-2 3 3 3-1 4m5-14-2 3 2 3-3 4 2 4" fill="none" stroke="#554c55" stroke-width="1"/>
+  <rect x="114" y="2" width="3" height="1" fill="#d0c1b9"/>
+
+  <!-- Tile 9: metal scaffolding with ordinary solid collision. -->
+  <use href="#scaffolding-0" transform="translate(0 16)"/>
+  <!-- Tile 10: tree trunk with ordinary solid collision. Cell origin (16, 16). -->
+  <use href="#runtime-tree-trunk" transform="translate(16 16)"/>
+  <!-- Tile 11: tree leaves, enterable occupancy. Cell origin (32, 16). -->
+  <use href="#runtime-tree-leaves" transform="translate(32 16)"/>
+  <!-- Tiles 12-15: ground pipe straights. Each is a full ground solid with a
+       6px metal pipe on one edge and 10px of ground beside it. -->
+  <use href="#ground-pipe-top" transform="translate(48 16)"/>
+  <use href="#ground-pipe-bottom" transform="translate(64 16)"/>
+  <use href="#ground-pipe-left" transform="translate(80 16)"/>
+  <use href="#ground-pipe-right" transform="translate(96 16)"/>
+  <!-- Tile 16: ground pipe corner (top + left). Cell origin (112, 16). -->
+  <use href="#ground-pipe-top-left" transform="translate(112 16)"/>
+  <!-- Remaining cells in row 3 (except runtime foliage below) hold the other
+       three pipe corners. GIDs 17-21 are runtime foliage, not painted. -->
+  <!-- Tile 17: full-width grass. Cell origin (0, 32). -->
+  <use href="#grass-tufts" transform="translate(0 32)"/>
+  <!-- Tile 18: vine (runtime foreground). Cell origin (16, 32). -->
+  <rect x="21" y="32" width="2" height="12" fill="#24582c"/>
+  <rect x="26" y="32" width="2" height="9" fill="#2d6b34"/>
+  <rect x="19" y="37" width="3" height="2" fill="#3d8a3a"/>
+  <rect x="22" y="41" width="3" height="2" fill="#4e9a45"/>
+  <rect x="24" y="35" width="3" height="2" fill="#3d8a3a"/>
+  <rect x="27" y="39" width="3" height="2" fill="#6bb85a"/>
+  <rect x="20" y="43" width="2" height="2" fill="#6bb85a"/>
+  <rect x="28" y="32" width="1" height="5" fill="#24582c"/>
+  <!-- Tile 19: left-truncated grass (3px inset). Cell origin (32, 32). -->
+  <g transform="translate(32 32)" clip-path="url(#grass-clip-left-truncated)">
+    <use href="#grass-tufts"/>
+  </g>
+  <!-- Tile 20: right-truncated grass (3px inset). Cell origin (48, 32). -->
+  <g transform="translate(48 32)" clip-path="url(#grass-clip-right-truncated)">
+    <use href="#grass-tufts"/>
+  </g>
+  <!-- Tile 21: narrow grass (3px inset both sides). Cell origin (64, 32). -->
+  <g transform="translate(64 32)" clip-path="url(#grass-clip-narrow)">
+    <use href="#grass-tufts"/>
+  </g>
+  <!-- Tiles 22-24: ground pipe corners for turning vertical runs into
+       horizontal runs. Cells (80, 32), (96, 32), (112, 32). -->
+  <use href="#ground-pipe-top-right" transform="translate(80 32)"/>
+  <use href="#ground-pipe-bottom-left" transform="translate(96 32)"/>
+  <use href="#ground-pipe-bottom-right" transform="translate(112 32)"/>
+  <!-- Runtime autotiles: binary N=1, E=2, S=4, W=8 masks, row-major. -->
+  <!-- Ground occupies columns 0-3 and ice occupies columns 4-7. -->
+  <use href="#ground-0" transform="translate(0 48)"/>
+  <use href="#ground-1" transform="translate(16 48)"/>
+  <use href="#ground-2" transform="translate(32 48)"/>
+  <use href="#ground-3" transform="translate(48 48)"/>
+  <use href="#ground-4" transform="translate(0 64)"/>
+  <use href="#ground-5" transform="translate(16 64)"/>
+  <use href="#ground-6" transform="translate(32 64)"/>
+  <use href="#ground-7" transform="translate(48 64)"/>
+  <use href="#ground-8" transform="translate(0 80)"/>
+  <use href="#ground-9" transform="translate(16 80)"/>
+  <use href="#ground-10" transform="translate(32 80)"/>
+  <use href="#ground-11" transform="translate(48 80)"/>
+  <use href="#ground-12" transform="translate(0 96)"/>
+  <use href="#ground-13" transform="translate(16 96)"/>
+  <use href="#ground-14" transform="translate(32 96)"/>
+  <use href="#ground-15" transform="translate(48 96)"/>
+
+  <use href="#ice-0" transform="translate(64 48)"/>
+  <use href="#ice-1" transform="translate(80 48)"/>
+  <use href="#ice-2" transform="translate(96 48)"/>
+  <use href="#ice-3" transform="translate(112 48)"/>
+  <use href="#ice-4" transform="translate(64 64)"/>
+  <use href="#ice-5" transform="translate(80 64)"/>
+  <use href="#ice-6" transform="translate(96 64)"/>
+  <use href="#ice-7" transform="translate(112 64)"/>
+  <use href="#ice-8" transform="translate(64 80)"/>
+  <use href="#ice-9" transform="translate(80 80)"/>
+  <use href="#ice-10" transform="translate(96 80)"/>
+  <use href="#ice-11" transform="translate(112 80)"/>
+  <use href="#ice-12" transform="translate(64 96)"/>
+  <use href="#ice-13" transform="translate(80 96)"/>
+  <use href="#ice-14" transform="translate(96 96)"/>
+  <use href="#ice-15" transform="translate(112 96)"/>
+
+  <!-- Crumble occupies columns 0-3 and scaffolding columns 4-7 on the next four rows. -->
+  <use href="#crumble-0" transform="translate(0 112)"/>
+  <use href="#crumble-1" transform="translate(16 112)"/>
+  <use href="#crumble-2" transform="translate(32 112)"/>
+  <use href="#crumble-3" transform="translate(48 112)"/>
+  <use href="#scaffolding-0" transform="translate(64 112)"/>
+  <use href="#scaffolding-1" transform="translate(80 112)"/>
+  <use href="#scaffolding-2" transform="translate(96 112)"/>
+  <use href="#scaffolding-3" transform="translate(112 112)"/>
+  <use href="#crumble-4" transform="translate(0 128)"/>
+  <use href="#crumble-5" transform="translate(16 128)"/>
+  <use href="#crumble-6" transform="translate(32 128)"/>
+  <use href="#crumble-7" transform="translate(48 128)"/>
+  <use href="#scaffolding-4" transform="translate(64 128)"/>
+  <use href="#scaffolding-5" transform="translate(80 128)"/>
+  <use href="#scaffolding-6" transform="translate(96 128)"/>
+  <use href="#scaffolding-7" transform="translate(112 128)"/>
+  <use href="#crumble-8" transform="translate(0 144)"/>
+  <use href="#crumble-9" transform="translate(16 144)"/>
+  <use href="#crumble-10" transform="translate(32 144)"/>
+  <use href="#crumble-11" transform="translate(48 144)"/>
+  <use href="#scaffolding-8" transform="translate(64 144)"/>
+  <use href="#scaffolding-9" transform="translate(80 144)"/>
+  <use href="#scaffolding-10" transform="translate(96 144)"/>
+  <use href="#scaffolding-11" transform="translate(112 144)"/>
+  <use href="#crumble-12" transform="translate(0 160)"/>
+  <use href="#crumble-13" transform="translate(16 160)"/>
+  <use href="#crumble-14" transform="translate(32 160)"/>
+  <use href="#crumble-15" transform="translate(48 160)"/>
+  <use href="#scaffolding-12" transform="translate(64 160)"/>
+  <use href="#scaffolding-13" transform="translate(80 160)"/>
+  <use href="#scaffolding-14" transform="translate(96 160)"/>
+  <use href="#scaffolding-15" transform="translate(112 160)"/>
+
+  <!-- Tiles 89-92: overlay mushrooms (floor and walls) and a floor stone.
+       Runtime only; not painted on the tiles layer. Cell origin (0, 176). -->
+  <use href="#mushroom-up" transform="translate(0 176)"/>
+  <use href="#mushroom-right" transform="translate(16 176)"/>
+  <use href="#mushroom-left" transform="translate(32 176)"/>
+  <use href="#stone-up" transform="translate(48 176)"/>
+  <!-- Tiles 93-96: outside leaf edges (up, down, left, right).
+       Runtime only; not painted on the tiles layer. Cell origin (64, 176). -->
+  <use href="#outside-leaf-up" transform="translate(64 176)"/>
+  <use href="#outside-leaf-down" transform="translate(80 176)"/>
+  <use href="#outside-leaf-left" transform="translate(96 176)"/>
+  <use href="#outside-leaf-right" transform="translate(112 176)"/>
+  <!-- Tiles 97-104: ground-pipe quarter corners. 6×6 pipe in one corner;
+       first four are ground fill, last four are air fill. Row y=192. -->
+  <use href="#ground-pipe-quarter-top-left" transform="translate(0 192)"/>
+  <use href="#ground-pipe-quarter-top-right" transform="translate(16 192)"/>
+  <use href="#ground-pipe-quarter-bottom-right" transform="translate(32 192)"/>
+  <use href="#ground-pipe-quarter-bottom-left" transform="translate(48 192)"/>
+  <use href="#ground-pipe-quarter-top-left-air" transform="translate(64 192)"/>
+  <use href="#ground-pipe-quarter-top-right-air" transform="translate(80 192)"/>
+  <use href="#ground-pipe-quarter-bottom-right-air" transform="translate(96 192)"/>
+  <use href="#ground-pipe-quarter-bottom-left-air" transform="translate(112 192)"/>
+</svg>

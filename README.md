@@ -17,6 +17,7 @@ Edit the demos in `src/sideprojects/`. The site build writes their files to `doc
 
 | Source folder | Site URL |
 | --- | --- |
+| `src/sideprojects/caverite/` | `/sideprojects/caverite/` |
 | `src/sideprojects/predator-prey/` | `/sideprojects/predator-prey/` |
 | `src/sideprojects/molecular-dynamics-js/` | `/sideprojects/molecular-dynamics-js/` |
 | `src/sideprojects/molecular-dynamics/` (TypeScript prototype) | `/sideprojects/molecular-dynamics/` |
@@ -24,6 +25,25 @@ Edit the demos in `src/sideprojects/`. The site build writes their files to `doc
 Eleventy copies the original Molecular Dynamics demo's `public/` folder. If you edit its JavaScript source, [rebuild its bundle](src/sideprojects/molecular-dynamics-js/README.md#rebuild-the-bundle) before running the site build.
 
 See the [predator–prey benchmarks](benchmarks/predator-prey/README.md) to compare simulation and drawing performance against a Git revision.
+
+### Caverite
+
+The site serves the checked-in game build. After editing the game, run
+`npm ci --prefix src/sideprojects/caverite` once and `bun run build-caverite`
+to refresh `docs/sideprojects/caverite/`. Run `npm --prefix src/sideprojects/caverite run dev`
+for the local level editor.
+
+### Desktop windows
+
+Register a same-origin app with a `data-group="run"` link in
+`src/_includes/dialogs.njk`. Links to that URL anywhere in the workspace
+open or focus one window. Modified clicks still open the standalone page.
+The window manager in `src/desktop.js` keeps minimized frames mounted and
+sends `desktop:minimize` and `desktop:restore` messages so apps can pause.
+Closing a window or navigating to another page ends the session.
+
+Run `node tests/desktop.mjs` after building the site to exercise the windows
+in Playwright Chromium.
 
 ## Koobas AI playtester
 

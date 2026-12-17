@@ -4,6 +4,7 @@
         {%- for file in workspace.files %}
         <a href="{{ file.url }}" data-group="{{ file.folder }}">{{ icon(file.icon) }}{{ file.name }} <small>{{ file.label }}</small></a>
         {%- endfor %}
+        <a href="/sideprojects/caverite/" data-group="run">{{ icon('play') }}Caverite</a>
         <a href="/sideprojects/predator-prey/" data-group="run">{{ icon('play') }}Predator-prey simulation</a>
         <a href="/sideprojects/molecular-dynamics-js/" data-group="run">{{ icon('play') }}Molecular dynamics simulation</a>
         <a href="/sideprojects/molecular-dynamics/" data-group="run">{{ icon('play') }}Molecular dynamics prototype</a>

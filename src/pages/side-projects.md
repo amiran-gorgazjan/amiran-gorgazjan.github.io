@@ -7,6 +7,12 @@ title: Side Projects
 
 These are simple and fun (and not so simple, but still fun) side projects that I've worked on in my free time.
 
+## Caverite
+
+[Play Caverite](/sideprojects/caverite/), a precision platformer inspired by Celeste. Climb walls, dash through tight spaces and find your way to the exit.
+
+Use the arrow keys to move and aim, `C` to jump, `X` to dash and `Z` to grab a wall. Press `Esc` to return to the level menu.
+
 ## TaleSprout
 
 [TaleSprout](https://www.talesprout.com/) is a web application for authors who want to generate stories using AI without losing control of the narrative. Rather than writing, the author gives directions to the AI on what to write next or how to modify an existing piece of text.

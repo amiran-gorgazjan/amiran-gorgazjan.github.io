@@ -10,10 +10,12 @@ module.exports = function(eleventyConfig) {
         execFileSync("bun", ["run", "build-molecular-dynamics-worker"], { stdio: "inherit" });
     });
 
+    eleventyConfig.ignores.add("src/sideprojects/caverite/**");
     eleventyConfig.addWatchTarget("./src/");
 
     eleventyConfig.addPassthroughCopy("src/styles");
     eleventyConfig.addPassthroughCopy("src/workspace.js");
+    eleventyConfig.addPassthroughCopy("src/desktop.js");
     eleventyConfig.addPassthroughCopy("src/images");
     eleventyConfig.addPassthroughCopy("src/tests");
     eleventyConfig.addPassthroughCopy("src/modules/**/*.{wav,mp3,ogg}");
