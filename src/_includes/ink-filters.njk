@@ -1,0 +1,25 @@
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none">
+    <defs>
+        <!-- Mix slow pressure changes and fine fibres, then retain some of the clean edge. -->
+        <filter id="ink-shape" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".019" numOctaves="2" seed="3" result="drift"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".65" seed="12" result="fibre"/>
+            <feComposite in="drift" in2="fibre" operator="arithmetic" k2=".46" k3=".54" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.1" xChannelSelector="R" yChannelSelector="G"/>
+            <feComposite in2="SourceGraphic" operator="arithmetic" k2=".42" k3=".58"/>
+        </filter>
+        <!-- Mask just the offset impression. The original lettering stays intact. -->
+        <filter id="ink-type" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".68" seed="9"/>
+            <feComponentTransfer result="pores">
+                <feFuncA type="linear" slope="4.5" intercept="-2.10"/>
+            </feComponentTransfer>
+            <feOffset in="SourceGraphic" dx=".53" dy=".48"/>
+            <feComposite in2="pores" operator="in"/>
+            <feMerge>
+                <feMergeNode/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+    </defs>
+</svg>

@@ -27,7 +27,32 @@
 
 
 
-<body class="initial"><header class="titlebar">
+<body class="initial"><svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none">
+    <defs>
+        <!-- Mix slow pressure changes and fine fibres, then retain some of the clean edge. -->
+        <filter id="ink-shape" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".019" numOctaves="2" seed="3" result="drift"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".65" seed="12" result="fibre"/>
+            <feComposite in="drift" in2="fibre" operator="arithmetic" k2=".46" k3=".54" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.1" xChannelSelector="R" yChannelSelector="G"/>
+            <feComposite in2="SourceGraphic" operator="arithmetic" k2=".42" k3=".58"/>
+        </filter>
+        <!-- Mask just the offset impression. The original lettering stays intact. -->
+        <filter id="ink-type" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".68" seed="9"/>
+            <feComponentTransfer result="pores">
+                <feFuncA type="linear" slope="4.5" intercept="-2.10"/>
+            </feComponentTransfer>
+            <feOffset in="SourceGraphic" dx=".53" dy=".48"/>
+            <feComposite in2="pores" operator="in"/>
+            <feMerge>
+                <feMergeNode/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+    </defs>
+</svg>
+<header class="titlebar">
     <a class="logo" href="/" title="Home" aria-label="Home"><svg class="icon icon-vscode" aria-hidden="true"><use href="/images/icons.svg#vscode"></use></svg></a>
     <button data-action="explorer" title="Toggle explorer" aria-label="Toggle explorer"><svg class="icon icon-files" aria-hidden="true"><use href="/images/icons.svg#files"></use></svg></button>
     <nav class="menus" aria-label="Main menu">
@@ -114,12 +139,8 @@
                         <stop offset=".14" stop-color="#00885b" stop-opacity=".45"/>
                         <stop offset=".22" stop-color="#00885b"/>
                     </linearGradient>
-                    <filter id="ink-edge" color-interpolation-filters="sRGB">
-                        <feTurbulence type="fractalNoise" baseFrequency=".32 .44" numOctaves="3" seed="12"/>
-                        <feDisplacementMap in="SourceGraphic" scale="1.25" xChannelSelector="R" yChannelSelector="G"/>
-                    </filter>
                 </defs>
-                <g filter="url(#ink-edge)">
+                <g filter="url(#ink-shape)">
                     <g class="anthers" fill="#ffbf00">
                         <path stroke="#ffbf00" stroke-width="8" fill="none" d="M116 142 Q134 82 143 38 M129 150 Q159 68 192 24 M136 149 Q179 93 218 56"/>
                         <circle cx="143" cy="38" r="16"/>

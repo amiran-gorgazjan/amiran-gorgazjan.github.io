@@ -6,12 +6,8 @@
                         <stop offset=".14" stop-color="#00885b" stop-opacity=".45"/>
                         <stop offset=".22" stop-color="#00885b"/>
                     </linearGradient>
-                    <filter id="ink-edge" color-interpolation-filters="sRGB">
-                        <feTurbulence type="fractalNoise" baseFrequency=".32 .44" numOctaves="3" seed="12"/>
-                        <feDisplacementMap in="SourceGraphic" scale="1.25" xChannelSelector="R" yChannelSelector="G"/>
-                    </filter>
                 </defs>
-                <g filter="url(#ink-edge)">
+                <g filter="url(#ink-shape)">
                     <g class="anthers" fill="#ffbf00">
                         <path stroke="#ffbf00" stroke-width="8" fill="none" d="M116 142 Q134 82 143 38 M129 150 Q159 68 192 24 M136 149 Q179 93 218 56"/>
                         <circle cx="143" cy="38" r="16"/>

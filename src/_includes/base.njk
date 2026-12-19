@@ -31,6 +31,7 @@ title:
 {% from "sidebarLink.njk" import icon, tool, fileLink with context %}
 {% set current = workspace.byUrl[page.url] %}
 <body class="initial">
+    {%- include "ink-filters.njk" %}
     {%- include "titlebar.njk" %}
     <div class="workbench">
         {%- include "sidebar.njk" %}
