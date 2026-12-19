@@ -1,18 +1,29 @@
-// Tile a single sheet of grain. Neighbouring fibres catch light on opposite
-// sides, while the finer speckle breaks up even the darkest areas of ink.
+// Build one seamless sheet. Wrap each scale at the tile boundaries.
 (() => {
     const tile = document.createElement('canvas');
-    const size = tile.width = tile.height = 512;
+    const size = tile.width = tile.height = 510;
     const context = tile.getContext('2d');
     if (!context) return;
     const paper = context.createImageData(size, size);
-    const noise = Float32Array.from({ length: size * size }, () => Math.random() - .5);
-    const sample = (x, y) => noise[(y & (size - 1)) * size + (x & (size - 1))];
+    function field(scale) {
+        const count = size / scale;
+        const values = Float32Array.from({ length: count * count }, () => Math.random() - .5);
+        const smooth = t => t * t * (3 - 2 * t);
+        return (x, y) => {
+            const u = x / scale, v = y / scale;
+            const left = Math.floor(u), right = (left + 1) % count;
+            const row = Math.floor(v);
+            const top = row * count, bottom = ((row + 1) % count) * count;
+            const dx = smooth(u - left), dy = smooth(v - row);
+            return (1 - dy) * ((1 - dx) * values[top + left] + dx * values[top + right])
+                + dy * ((1 - dx) * values[bottom + left] + dx * values[bottom + right]);
+        };
+    }
+
+    const fine = field(1), medium = field(2);
     for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
-            const fibre = sample(x - 1, y) + sample(x + 1, y)
-                - sample(x, y - 1) - sample(x + 2, y - 1);
-            const shade = 128 + 155 * sample(x, y) + 60 * fibre;
+            const shade = 128 + 100 * fine(x, y) + 115 * medium(x, y);
             const i = (y * size + x) * 4;
             paper.data[i] = paper.data[i + 1] = paper.data[i + 2] = shade;
             paper.data[i + 3] = 255;

@@ -30,15 +30,23 @@ body {
     grid-template-rows: 35px minmax(0, 1fr) 36px;
     text-shadow: .32px .2px #ffb07855;
 }
-body::after {
+/* Reuse one grain tile in both passes. Hard light keeps a little texture
+   in saturated areas, while overlay follows the color of the ink. */
+body::before, body::after {
     content: "";
     position: fixed;
     inset: 0;
     pointer-events: none;
     z-index: 24;
     background-image: var(--grain);
+}
+body::before {
     mix-blend-mode: hard-light;
-    opacity: .082;
+    opacity: .045;
+}
+body::after {
+    mix-blend-mode: overlay;
+    opacity: .22;
 }
 ::selection { background: #ffcc50; color: var(--ink) }
 .titlebar, .editor-bar, .activity { border: none }
