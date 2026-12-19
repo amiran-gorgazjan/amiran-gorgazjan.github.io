@@ -1,0 +1,28 @@
+        <div class="flower" aria-hidden="true">
+            <svg viewBox="0 0 282 640" preserveAspectRatio="xMinYMax meet">
+                <defs>
+                    <linearGradient id="stem-ink" x2="0" y2="1">
+                        <stop stop-color="#00885b" stop-opacity=".42"/>
+                        <stop offset=".14" stop-color="#00885b" stop-opacity=".45"/>
+                        <stop offset=".22" stop-color="#00885b"/>
+                    </linearGradient>
+                    <filter id="ink-edge" color-interpolation-filters="sRGB">
+                        <feTurbulence type="fractalNoise" baseFrequency=".32 .44" numOctaves="3" seed="12"/>
+                        <feDisplacementMap in="SourceGraphic" scale="1.25" xChannelSelector="R" yChannelSelector="G"/>
+                    </filter>
+                </defs>
+                <g filter="url(#ink-edge)">
+                    <g class="anthers" fill="#ffbf00">
+                        <path stroke="#ffbf00" stroke-width="8" fill="none" d="M116 142 Q134 82 143 38 M129 150 Q159 68 192 24 M136 149 Q179 93 218 56"/>
+                        <circle cx="143" cy="38" r="16"/>
+                        <circle cx="192" cy="24" r="16"/>
+                        <circle cx="218" cy="56" r="16"/>
+                    </g>
+                    <path fill="#ff403d" d="M25 30 Q124 54 135 147 Q188 84 278 90 C230 170 235 296 112 287 C-59 274 47 125 25 30Z"/>
+                    <path fill="url(#stem-ink)" d="M-5 371 Q65 217 119 221 C101 269 17 328 -5 562Z"/>
+                    <path fill="#ff9400" d="M60 581 Q91 504 139 414 C94 397 92 367 95 313 Q167 326 149 404 L172 361 Q167 287 255 269 Q256 354 179 366 L150 423 Q194 364 267 395 Q225 466 146 438 Q108 501 70 606Z"/>
+                    <path fill="#ff78b6" fill-opacity=".92" d="M49 640 Q-23 554 32 403 Q210 465 89 649Z"/>
+                    <path fill="#00895c" d="M37 643 Q58 517 279 469 Q232 586 184 643Z"/>
+                </g>
+            </svg>
+        </div>

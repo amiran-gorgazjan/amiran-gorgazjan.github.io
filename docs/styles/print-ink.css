@@ -1,0 +1,179 @@
+@font-face {
+    font-family: Caprasimo;
+    src: url(fonts/Caprasimo.ttf);
+    font-display: swap;
+}
+@font-face {
+    font-family: JetBrains;
+    src: url(fonts/JetBrainsMono.ttf);
+    font-display: swap;
+}
+:root {
+    color-scheme: light;
+    --chrome: #003e32;
+    --ink: #003d31;
+    --editor: #fff0d9;
+    --edge: #00654865;
+    --hover: #00745018;
+    --muted: #14624b;
+    --accent: #0064cd;
+    --link: #0058cd;
+    --red: #ff4134;
+    --yellow: #ffeb73;
+    --mono: JetBrains, Menlo, Consolas, monospace;
+    --step: 21px;
+}
+body {
+    color: var(--editor);
+    font-size: 15px;
+    font-weight: 650;
+    grid-template-rows: 35px minmax(0, 1fr) 36px;
+    text-shadow: .32px .2px #ffb07855;
+}
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 24;
+    background-image: var(--grain);
+    mix-blend-mode: hard-light;
+    opacity: .082;
+}
+::selection { background: #ffcc50; color: var(--ink) }
+.titlebar, .editor-bar, .activity { border: none }
+.command-center, .activity, .layout [aria-pressed], .command-center [data-action="search"] { color: inherit }
+.command-center [data-action="search"] {
+    background: transparent;
+    border-color: currentColor;
+    width: min(32vw, 540px);
+    font-size: 14px;
+    height: 23px;
+}
+.command-center [data-action="search"]:hover { background: #fff2 }
+.activity { width: 48px }
+.activity .icon { stroke-width: 1.8 }
+.icon { width: 18px; height: 18px; stroke-width: 2 }
+.icon-info, .icon-markdown, .icon-document { color: #006997 }
+.icon-person, .icon-code { color: var(--ink) }
+.links .icon-github { color: inherit }
+.icon-folder { fill: currentColor; color: #ffbf00 }
+.folder.posts .icon-folder { color: #ca88c4 }
+.sidebar, .editor, .menu, dialog {
+    color: var(--ink);
+    text-shadow: -.32px .17px #005d4955;
+}
+.sidebar {
+    --explorer-width: clamp(254px, 18.65vw, 320px);
+    background: #d3efce;
+    width: var(--panel-size, var(--explorer-width));
+}
+.sidebar-heading, .tree > summary, .section summary, .panel-title {
+    color: inherit;
+    font-size: 14px;
+    font-weight: 800;
+}
+.posts.folder a { font-size: 13px; letter-spacing: -.42px; padding-left: 48px; gap: 5px; padding-right: 4px }
+.tree { flex: 0 1 auto }
+.sidebar summary, .sidebar a { height: 26.5px; font-size: 14px }
+.sidebar .section summary { height: 30px }
+.sidebar a[aria-current] { color: inherit; background: var(--yellow); font-weight: 800 }
+.folder .file::before { border: 0 }
+.flower {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+/* Clip at the splitter while keeping the artwork at the initial panel width. */
+.flower svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--explorer-width) - 1px);
+    height: 100%;
+}
+.flower path { mix-blend-mode: multiply }
+.flower > svg > g > path:nth-of-type(even) { translate: -.65px .45px }
+@media (prefers-reduced-motion: no-preference) {
+    .anthers { transform-origin: 130px 150px; animation: sway 5s ease-in-out infinite alternate }
+    @keyframes sway { from { transform: rotate(-2deg) } to { transform: rotate(2deg) } }
+}
+
+.tab, .tab:has([aria-current]) {
+    background: #e4b7df;
+    color: var(--ink);
+    border: none;
+    padding: 0 18px 0 17px;
+    margin-right: -21px;
+    clip-path: polygon(0 100%, 3% 89%, 10% 22%, 13% 6%, 17% 0, 83% 0, 87% 6%, 90% 22%, 97% 89%, 100% 100%);
+}
+.tab:nth-child(2) { background: #ffd8be }
+.tab:nth-child(3) { background: #b6dfcf }
+.tab:last-child { margin-right: 0 }
+.tab:has([aria-current]) { background: var(--yellow); z-index: 1; font-weight: 800 }
+.tab:hover { filter: brightness(1.05) }
+.editor-bar > button { color: var(--editor) }
+.breadcrumbs { color: inherit; box-shadow: none; height: 34px }
+.breadcrumbs button:hover { color: var(--link) }
+.breadcrumbs button span:first-child, #outline a::before { color: var(--red); font-weight: bold }
+main { padding-top: 12px; scrollbar-color: var(--edge) transparent }
+.gutter, .gutter::first-line { color: var(--muted) }
+.gutter { padding-right: 25px; width: 71px }
+.md-content { color: inherit; font-size: 15px; letter-spacing: -.36px; font-variant-ligatures: none }
+.md-content > :not(.readme) { max-width: 81.5ch }
+.md-content :is(h1,h2,h3) {
+    color: inherit;
+    font-family: Caprasimo, Georgia, serif;
+    font-weight: 400;
+    letter-spacing: .013em;
+    text-shadow: .63px .38px #00865a91;
+    filter: url(#ink-edge);
+}
+.md-content h1 { font-size: clamp(29px, 4.5cqw, 43px) }
+.md-content h2 { font-size: 29px; line-height: 1.1; margin-top: 20px }
+.md-content h3 { font-size: 21px }
+.md-content > h2 + p { margin-top: 11px }
+.md-content :is(h1,h2,h3)::before {
+    color: var(--red);
+    text-shadow: -.7px .5px #ff9525a6;
+    margin-right: .11em;
+    -webkit-text-stroke: 1px;
+}
+.md-content a { text-shadow: .4px .24px #007bff88 }
+.md-content :not(pre) > code, .md-content .intro code { color: #d7311b }
+.md-content pre { letter-spacing: normal; color: #eee; text-shadow: none }
+.intro .role, .job h3 { color: #007055; font-family: var(--mono) }
+.intro .role::before { color: var(--red) }
+.job { border-color: var(--edge) }
+.job::before { background: var(--red) }
+.cv-tech li { color: var(--ink); background: #bce7cf }
+
+.panel-title, .section summary, .command-center [data-action="search"] { filter: url(#ink-edge) }
+.panel { background: #ffe99e; border: 0 }
+.panel-title { border-bottom: 3px solid var(--red); padding: 4px 0 1px; transform: rotate(-.45deg) }
+.terminal:not(.koobas), .terminal:not(.koobas) .terminal__output { color: inherit }
+#host, .terminal:not(.koobas) .terminal__output > span { color: #00704a }
+#cwd { color: var(--link) }
+.command-line:not(:focus-within) #prompt:placeholder-shown { background-image: linear-gradient(currentColor, currentColor) }
+.koobas, .koobas-window { text-shadow: none; color-scheme: dark }
+footer, footer button:first-child { background: #0051d8; color: #fff9db; font-size: 14px }
+.menu, dialog:not(.koobas-window) { background: var(--editor); border-color: var(--edge); box-shadow: 4px 5px #003d3144 }
+#picker input { background: #fff9e9 }
+.results small { color: inherit }
+#settings label:hover, .sidebar button:hover, .panel-bar button:hover { background: var(--hover) }
+#settings > button { color: white }
+.window-bar, .dock { background: var(--chrome); color: var(--editor) }
+@media (max-width: 840px) {
+    .sidebar { --explorer-width: min(320px, 85vw) }
+    .sidebar summary, .sidebar a { height: 34px }
+    .command-center [data-action="search"] { width: 48vw }
+}
+@media (max-width: 600px) {
+    body { font-size: 14px; grid-template-rows: 36px minmax(0, 1fr) 29px }
+    footer, footer button:first-child { font-size: 12px }
+    .gutter { width: 37px; padding-right: 10px }
+    .md-content { font-size: 14px }
+    .md-content h2 { font-size: 22px }
+    .command-center [data-action="search"] { width: 54vw; font-size: 12px }
+}

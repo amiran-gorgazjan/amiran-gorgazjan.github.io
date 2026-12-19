@@ -11,7 +11,7 @@ var MASS = 8;
 var numProps = 9;
 
 // src/sideprojects/molecular-dynamics/utils.ts
-var kB = 0.00000000000000000000001380649;
+var kB = 1.380649e-23;
 function calculateTemperature(atoms) {
   let totalKineticEnergy = 0;
   for (let i = 0;i < atoms.length; i += numProps) {
