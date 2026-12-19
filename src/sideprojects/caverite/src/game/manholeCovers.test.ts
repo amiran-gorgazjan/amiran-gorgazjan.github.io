@@ -4,6 +4,7 @@ import {
   createManholeCoverStates,
   isVerticalDash,
   manholeCoverSolids,
+  manholeCoverSolidsForFrame,
   manholeSpinAngle,
   MANHOLE_SPIN_RADIANS,
   MANHOLE_SPIN_SECONDS,
@@ -32,6 +33,18 @@ describe("manhole covers", () => {
     const horizontalDash = dashingPlayer(0);
     expect(isVerticalDash(horizontalDash)).toBe(false);
     expect(manholeCoverSolids([COVER], horizontalDash)).toEqual([COVER]);
+  });
+
+  it("keeps a lid solid when a low ceiling prevents a rolling dash", () => {
+    const rolling = {
+      ...createPlayerState({ x: 8, y: -14 }, DEFAULT_PLAYER_CONFIG),
+      bounds: { x: 8, y: -14, width: 14, height: 14 },
+      rolling: true,
+      dashAvailable: true,
+    };
+    const roof = { x: 0, y: -32, width: 32, height: 16 };
+    expect(manholeCoverSolidsForFrame([COVER], rolling, true, [roof])).toEqual([COVER]);
+    expect(manholeCoverSolidsForFrame([COVER], rolling, true, [])).toEqual([]);
   });
 
   it("passes any dash with a vertical component (up, down, diagonal)", () => {

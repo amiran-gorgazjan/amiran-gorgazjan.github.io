@@ -18,7 +18,7 @@
     "timingTrials": 3,
     "timingFailures": 1
   },
-  "sha256": "de04fbb051f7e8648999956bc3ea82a46b4623e4f10aedb00cbb7f7e1ea7be73",
+  "sha256": "c9cf550e81134f68cf14afcdc94e5f954548bdf7849c113cc075804d5858c2ec",
   "log": {
     "hz": 60,
     "frames": 213,
@@ -131,19 +131,48 @@
     ]
   },
   "events": {
-    "dash": 2
+    "dash": 2,
+    "horizontalDash": 1,
+    "roll": 2,
+    "compact": 2,
+    "crouch": 1,
+    "upDash": 1,
+    "diagonalDash": 1
   },
   "actions": [
     {
       "frame": 0,
       "events": [
-        "dash"
+        "dash",
+        "horizontalDash"
+      ]
+    },
+    {
+      "frame": 13,
+      "events": [
+        "roll",
+        "compact"
+      ]
+    },
+    {
+      "frame": 112,
+      "events": [
+        "roll",
+        "compact"
+      ]
+    },
+    {
+      "frame": 193,
+      "events": [
+        "crouch"
       ]
     },
     {
       "frame": 202,
       "events": [
-        "dash"
+        "dash",
+        "upDash",
+        "diagonalDash"
       ]
     }
   ],

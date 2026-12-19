@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { actions as movementEvents } from "@/agent/policy";
 import { Planner } from "@/agent/planner";
 import { BUTTONS, decode, record, type Recording } from "@/agent/recording";
 import { HZ, initialWorld, step } from "@/agent/world";
@@ -20,22 +21,8 @@ function replay(level: LevelData, log: Recording) {
   for (const [frame, input] of inputs.entries()) {
     const tick = step(level, world, input);
     if (tick.dead) throw new Error(`Death at frame ${frame}`);
-    const effects: string[] = tick.events.filter((e) =>
-      [
-        "jump",
-        "wallJump",
-        "climbJump",
-        "dash",
-        "climbGrab",
-        "wallBoost",
-      ].includes(e),
-    );
-    for (const bounce of tick.bounces)
-      effects.push(bounce.super ? "superSpring" : "spring");
-    tick.world.doors.forEach((door, i) => {
-      if (door.phase !== world.doors[i]!.phase && door.phase === "following")
-        effects.push("key");
-    });
+    const effects: string[] = movementEvents(level, world, input, tick);
+    if (tick.events.includes("wallBoost")) effects.push("wallBoost");
     world = tick.world;
     level.checkpoints.forEach((cp, i) => {
       if (!checkpoints.has(i) && rectsOverlap(world.player.bounds, cp)) {

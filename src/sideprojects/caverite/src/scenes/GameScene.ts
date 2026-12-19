@@ -1,4 +1,4 @@
-import { GAME_PLAYER_CONFIG } from "@/game/playerConfig";
+import { GAME_PLAYER_CONFIG, RESPAWN_CONTROL_LOCK_SECONDS } from "@/game/playerConfig";
 import normalizeWheel from "normalize-wheel-es";
 import Phaser from "phaser";
 
@@ -104,7 +104,7 @@ import {
 } from "@/game/springs";
 import {
   createManholeCoverStates,
-  manholeCoverSolids,
+  manholeCoverSolidsForFrame,
   resetManholeCoverStates,
   updateManholeCoverStates,
   type ManholeCoverState,
@@ -254,7 +254,6 @@ const SUPER_SPRING_CAMERA_SHAKE_DURATION_MS = 200;
 const SUPER_SPRING_CAMERA_SHAKE_INTENSITY = 0.0025;
 const PLAY_CAMERA_FOLLOW_LERP = 0.12;
 const PLAY_CAMERA_ZOOM = 2;
-const RESPAWN_CONTROL_LOCK_SECONDS = 0.6;
 const LOCKED_PLAYER_INPUT: Readonly<PlayerInput> = {
   moveX: 0,
   moveY: 0,
@@ -1046,15 +1045,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private currentSolids(dashVerticalIntent = false): readonly Solid[] {
-    const manhole =
-      this.level.manholeCovers.length === 0
-        ? []
-        : dashVerticalIntent &&
-            this.playerState.dashAvailable &&
-            this.playerState.dashTimeRemaining <= 0
-          ? []
-          : manholeCoverSolids(this.level.manholeCovers, this.playerState);
-    return [
+    const terrain = [
       ...this.level.solids,
       ...activeCrumbleSolids(this.crumbleStates),
       ...this.keyDoorStates.flatMap((keyDoor, index) => {
@@ -1065,8 +1056,13 @@ export class GameScene extends Phaser.Scene {
         const solid = keyDoorSolid(keyDoor, definition);
         return solid === undefined ? [] : [solid];
       }),
-      ...manhole,
     ];
+    if (this.level.manholeCovers.length) {
+      terrain.push(...manholeCoverSolidsForFrame(
+        this.level.manholeCovers, this.playerState, dashVerticalIntent, terrain,
+      ));
+    }
+    return terrain;
   }
 
   /** Terrain the player cannot occupy, plus tree leaves (enemies, bullets, vision). */

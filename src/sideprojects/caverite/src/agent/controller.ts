@@ -2,17 +2,10 @@ import type { LevelData, Rect } from "@/levels";
 import { rectsOverlap } from "@/physics";
 import type { PlayerInput } from "@/player";
 import { Planner } from "./planner";
-import { step, type World } from "./world";
+import type { Policy } from "./policy";
+import { idle, step, type World } from "./world";
 
-const idle: PlayerInput = {
-  moveX: 0,
-  moveY: 0,
-  jumpPressed: false,
-  dashPressed: false,
-  climbHeld: false,
-};
 const horizon = 24;
-
 function diverged(expected: Rect, actual: Rect, tolerance: number) {
   return (
     Math.abs(expected.x - actual.x) > tolerance ||
@@ -38,6 +31,7 @@ export class Controller {
   constructor(
     private readonly level: LevelData,
     private readonly budget = 5,
+    private readonly weights?: Policy["weights"],
   ) {}
 
   /** Prime a long fixed journey with a solved route from a loading screen or worker. */
@@ -49,11 +43,20 @@ export class Controller {
     this.expected = undefined;
   }
 
+  private search(world: World, target: Rect) {
+    return new Planner(
+      this.level,
+      world,
+      target,
+      this.weights ? { weights: this.weights } : {},
+    );
+  }
+
   private plan(world: World, target: Rect) {
-    this.pending ??= new Planner(this.level, world, target);
+    this.pending ??= this.search(world, target);
     this.pending.advance(this.budget);
     if (this.inputs.length) return;
-    const route = this.pending.inputs();
+    const route = this.pending.inputs(horizon + 48);
     if (this.pending.solved) {
       this.follow(target, route);
       return;
@@ -61,8 +64,12 @@ export class Controller {
 
     // Plan from the predicted end of the committed prefix while the actor
     // executes it. Retain the previous suffix for local minima and detours.
+
     const path =
-      route.length >= horizon || !this.fallback.length ? route : this.fallback;
+      route.length >= Math.max(horizon, this.fallback.length) ||
+      !this.fallback.length
+        ? route
+        : this.fallback;
     if (!path.length) {
       if (this.pending.done) this.pending = undefined;
       return;
@@ -72,7 +79,7 @@ export class Controller {
     let future = world;
     for (const input of this.inputs)
       future = step(this.level, future, input).world;
-    this.pending = new Planner(this.level, future, target);
+    this.pending = this.search(future, target);
   }
 
   next(world: World, target: Rect): PlayerInput {

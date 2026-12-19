@@ -23,7 +23,9 @@
     "lint": "eslint .",
     "playtest": "node --import tsx scripts/playtest.ts",
     "playtest:browser": "node scripts/playtest-browser.mjs",
-    "playtest:live": "node --import tsx scripts/check-controller.ts"
+    "playtest:live": "node --import tsx scripts/check-controller.ts",
+    "playtest:complexity": "node --import tsx scripts/complexity.ts",
+    "playtest:audit": "node --import tsx scripts/audit.ts"
   },
   "dependencies": {
     "normalize-wheel-es": "^1.2.0",

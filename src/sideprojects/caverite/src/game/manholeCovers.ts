@@ -1,6 +1,7 @@
 import type { ManholeCoverData, Rect } from "@/levels";
 import { rectsOverlap, type Solid } from "@/physics";
 import type { PlayerState } from "@/player";
+import { GAME_PLAYER_CONFIG } from "./playerConfig";
 
 /**
  * Manhole covers are thin (2 tiles wide, half a tile tall) lids that behave
@@ -76,8 +77,26 @@ export function manholeCoverSolidsForFrame(
   covers: readonly ManholeCoverData[],
   player: Readonly<PlayerState>,
   dashVerticalIntent: boolean,
+  terrain: readonly Solid[],
 ): readonly Solid[] {
-  if (dashVerticalIntent && player.dashAvailable && player.dashTimeRemaining <= 0) {
+  if (
+    dashVerticalIntent && !player.inLeaves && player.dashAvailable &&
+    player.dashTimeRemaining <= 0
+  ) {
+    // updatePlayer rejects a dash out of a roll without standing clearance.
+    // Removing a lid even for that single frame would grant overlap grace.
+    if (player.rolling) {
+      const { height, width } = GAME_PLAYER_CONFIG;
+      const b = player.bounds;
+      const standing = {
+        x: b.x + (b.width - width) / 2,
+        y: b.y + b.height - height,
+        width,
+        height,
+      };
+      if (terrain.some((solid) => rectsOverlap(solid, standing)))
+        return manholeCoverSolids(covers, player);
+    }
     return [];
   }
   return manholeCoverSolids(covers, player);

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Playtest studio · Caverite</title>
+    <link rel="stylesheet" href="/src/agent/audit/studio.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div id="mascot"></div>
+        Caverite <span>/</span> Playtest studio
+      </div>
+      <div class="replays">
+        <a href="/?replay=simplest">Simplest runs ↗</a>
+        <a href="/?replay=explorer">Explorer ↗</a>
+      </div>
+    </header>
+    <main>
+      <nav>
+        <h2>The Timber Line</h2>
+        <small id="mean-label" hidden>Mean of section lows</small>
+        <div id="levels"></div>
+      </nav>
+      <article>
+        <div class="heading">
+          <div>
+            <div class="eyebrow" id="number"></div>
+            <h1 id="title"></h1>
+          </div>
+          <div id="coverage"></div>
+        </div>
+        <div id="warning" role="alert" hidden></div>
+        <div id="curve" class="panel" hidden>
+          <div class="row">
+            <strong>Section complexity</strong>
+            <small>Click a bar to replay · <b>Lowest score</b> / target</small>
+          </div>
+          <div id="sections"></div>
+        </div>
+        <div class="workspace" id="workspace" hidden>
+          <section>
+            <div class="panel map">
+              <div class="row">
+                <strong class="primary" id="route"></strong>
+                <label
+                  >Compare
+                  <select id="compare"></select
+                ></label>
+              </div>
+              <canvas
+                aria-label="Map showing the selected trajectory and comparison"
+                id="view"
+              ></canvas>
+              <div id="input"></div>
+              <div class="transport">
+                <button id="play">▶ Play</button>
+                <select aria-label="Playback speed" id="speed">
+                  <option>0.25×</option>
+                  <option>0.5×</option>
+                  <option selected>1×</option>
+                  <option>2×</option>
+                </select>
+                <input
+                  aria-label="Frame"
+                  id="frame"
+                  type="range"
+                  min="0"
+                  value="0"
+                />
+                <output id="clock"></output>
+              </div>
+            </div>
+            <div class="panel" id="difficulty">
+              <div class="row">
+                <strong>Route complexity</strong>
+                <small
+                  >2 per technique + 1 per distinct link, up to 3 links</small
+                >
+              </div>
+              <div class="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Route</th>
+                      <th>Score</th>
+                      <th>Techniques</th>
+                      <th>Links</th>
+                      <th>Peak chain</th>
+                      <th>Time</th>
+                    </tr>
+                  </thead>
+                  <tbody id="metrics"></tbody>
+                </table>
+              </div>
+              <div id="skills"></div>
+              <details>
+                <summary>Linked moves</summary>
+                <div id="links"></div>
+                <p class="note">
+                  A chain counts distinct techniques until six consecutive
+                  grounded frames without rolling or dashing. Each ordered pair
+                  scores once per route.
+                </p>
+              </details>
+            </div>
+            <div class="panel">
+              <div class="row">
+                <strong>Recorded actions</strong><small id="duration"></small>
+              </div>
+              <div id="stats"></div>
+              <div id="events"></div>
+            </div>
+            <div class="panel">
+              <div class="row">
+                <strong>Timing &amp; recovery</strong><small>60 Hz</small>
+              </div>
+              <div id="timing"></div>
+            </div>
+          </section>
+          <aside>
+            <div class="panel">
+              <div class="row">
+                <strong>Route checks</strong><small id="tally"></small>
+              </div>
+              <select id="section" aria-label="Choose section"></select>
+              <div id="lesson"></div>
+              <button id="lowest" hidden></button>
+              <div id="runs"></div>
+              <p class="note">
+                Select a route to replay it. A shortcut skips an optional move.
+                A violation bypasses a requirement. Screened means no bypass was
+                found within the search budget.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </article>
+    </main>
+    <script type="module" src="/src/agent/audit/studio.ts"></script>
+  </body>
+</html>

@@ -26,7 +26,8 @@ advance. Each chapter ends at the menu.
   Hold toward a wall to slide, tap C to kick off, or hold Z against the
   wall and climb with Up/Down. Rest on a ledge to refill stamina.
 - **8–10** — Steer through leaves with the arrows. Keep moving on crumbling
-  blocks. Ice walls allow kicks but prevent grabbing.
+  blocks. Tap C during a roll to launch with momentum. Ice walls allow kicks
+  but prevent grabbing.
 - **11–13** — Dash down onto springs for height. Dash vertically through
   manhole covers. Carry each key to its door.
 - **14–16** — Watch patrols from inside leaves, cross behind guards, or
@@ -39,10 +40,20 @@ Chapters 100 and 101 preserve the two original sets of test maps.
 
 ## Autonomous playtesting
 
-Run `npm run playtest` to solve Chapter 1 and rebuild the button timelines.
-Open the dev server with `?replay` to watch a saved run. See the
-[agent guide](playtests/README.md) for live targeting, browser verification,
-and [per-level statistics](playtests/chapter-1/summary.csv).
+With `npm run dev` running, open `/audit.html#20` to inspect The Last Seed.
+Choose a section bar to watch the simplest route found for that crossing.
+The gold trajectory follows the selected route. Choose another route for a
+blue comparison, scrub the timeline, or select a checkpoint to inspect the
+approach and restart separately. Open `/?replay` for the speedrunner or
+`/?replay=explorer` to watch every checkpoint in Phaser. Use `/?replay=simplest` for the
+lowest-scoring complete runs, including any shortcuts.
+
+For a quick check while editing, run `npm run playtest:complexity -- 20`.
+To regenerate the [progression results](playtests/audit/progression.csv),
+run `npm run playtest` followed by
+`npm run playtest:audit`. The [playtest guide](playtests/README.md)
+covers the [lesson definitions](src/agent/audit/chapter.ts), real-scene
+verification, [route statistics](playtests/audit/summary.csv) and AI controls.
 
 ## Editing levels
 
