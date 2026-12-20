@@ -22,7 +22,7 @@
     width: var(--panel-size, clamp(222px, 18.5vw, 310px));
     background: var(--chrome);
 }
-.sidebar-content { display: flex; flex-direction: column; height: 100%; overflow: auto }
+.sidebar-content { display: flex; flex-direction: column; height: 100%; overflow: auto; transform: rotate(0.5deg) }
 .sidebar-heading {
     flex: none;
     justify-content: space-between;

@@ -59,7 +59,7 @@ body::after {
     height: 23px;
 }
 .command-center [data-action="search"]:hover { background: #fff2 }
-.activity { width: 48px }
+.activity { width: 48px; transform: rotate(0.4deg) }
 .activity .icon { stroke-width: 1.8 }
 .icon { width: 18px; height: 18px; stroke-width: 2 }
 .icon-info, .icon-markdown, .icon-document { color: #006997 }
@@ -127,7 +127,7 @@ body::after {
 .breadcrumbs button span:first-child, #outline a::before { color: var(--red); font-weight: bold }
 main { padding-top: 12px; scrollbar-color: var(--edge) transparent }
 .gutter, .gutter::first-line { color: var(--muted) }
-.gutter { padding-right: 25px; width: 71px }
+.gutter { padding-right: 25px; width: 71px; transform: rotate(0.5deg) }
 .md-content { color: inherit; font-size: 15px; letter-spacing: -.36px; font-variant-ligatures: none }
 .md-content > :not(.readme) { max-width: 81.5ch }
 .md-content :is(h1,h2,h3) {
@@ -166,7 +166,7 @@ main { padding-top: 12px; scrollbar-color: var(--edge) transparent }
 #cwd { color: var(--link) }
 .command-line:not(:focus-within) #prompt:placeholder-shown { background-image: linear-gradient(currentColor, currentColor) }
 .koobas, .koobas-window { text-shadow: none; color-scheme: dark }
-footer, footer button:first-child { background: #0051d8; color: #fff9db; font-size: 14px }
+footer, footer button:first-child { background: #0051d8; color: #fff9db; font-size: 14px; }
 .menu, dialog:not(.koobas-window) { background: var(--editor); border-color: var(--edge); box-shadow: 4px 5px #003d3144 }
 #picker input { background: #fff9e9 }
 .results small { color: inherit }
