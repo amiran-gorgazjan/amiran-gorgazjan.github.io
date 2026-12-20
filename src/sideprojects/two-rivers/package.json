@@ -1,6 +1,10 @@
 {
- "private":true,
- "type":"module",
- "scripts":{"build":"bun build main.js --minify --outdir ../../../docs/sideprojects/two-rivers && cp index.html style.css node_modules/three/LICENSE ../../../docs/sideprojects/two-rivers/"},
- "dependencies":{"three":"0.180.0"}
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "bun build main.js --minify --outdir ../../../docs/sideprojects/two-rivers && cp index.html style.css node_modules/three/LICENSE ../../../docs/sideprojects/two-rivers/"
+    },
+    "dependencies": {
+        "three": "0.180.0"
+    }
 }

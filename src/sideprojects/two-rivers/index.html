@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Two Rivers</title>
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <canvas aria-label="Two Rivers landscape"></canvas>
+        <header>
+            <div class="panel brand">
+                <svg viewBox="0 0 48 48" width="42" aria-hidden="true">
+                    <circle cx="24" cy="24" r="23" fill="#bce6ed" />
+                    <circle cx="32" cy="14" r="7" fill="#ffb74c" />
+                    <path fill="#257769" d="M2 28 17 7 28 24 34 15 46 30 39 38H8Z" />
+                    <path fill="white" d="M10 17 17 7 24 18 17 15Z" />
+                    <path d="M2 28Q19 22 46 30A23 23 0 0 1 2 28" fill="#77b64d" />
+                    <path fill="#f3ffff" d="M16 26Q47 27 27 35T36 44L23 47Q4 42 23 35T16 26" />
+                </svg>
+                <div><strong>Two Rivers</strong><small id="date"></small></div>
+            </div>
+            <button class="panel stats" id="report" title="Power and migration details">
+                <span><small>Residents</small><b id="people"></b></span>
+                <span><small>Power / need</small><b id="supply"></b></span>
+                <span><small>Reliability</small><b id="reliable"></b></span>
+            </button>
+            <div class="panel clock">
+                <button id="pause" aria-label="Pause time">Ⅱ</button
+                ><button id="speed" title="Change speed">1×</button
+                ><button id="help" aria-label="Game guide and settings">?</button>
+            </div>
+        </header>
+        <div id="conditions"></div>
+        <aside class="panel">
+            <button id="in" aria-label="Zoom in">+</button>
+            <button id="out" aria-label="Zoom out">−</button>
+            <button id="home" aria-label="Reset camera">⌂</button>
+            <button id="grid" title="Toggle hex lines" aria-label="Hex lines">⬡</button>
+            <button id="network" title="Highlight power lines" aria-label="Power lines">ϟ</button>
+        </aside>
+        <footer>
+            <div id="hint" role="status"></div>
+            <nav class="panel" aria-label="Tools"></nav>
+        </footer>
+        <dialog id="modal">
+            <button id="close" aria-label="Close">×</button>
+            <article></article>
+        </dialog>
+        <script defer src="main.js"></script>
+    </body>
+</html>
