@@ -17,6 +17,7 @@ Edit the demos in `src/sideprojects/`. The site build writes their files to `doc
 
 | Source folder | Site URL |
 | --- | --- |
+| `src/sideprojects/two-rivers/` | `/sideprojects/two-rivers/` |
 | `src/sideprojects/caverite/` | `/sideprojects/caverite/` |
 | `src/sideprojects/predator-prey/` | `/sideprojects/predator-prey/` |
 | `src/sideprojects/molecular-dynamics-js/` | `/sideprojects/molecular-dynamics-js/` |
@@ -25,6 +26,13 @@ Edit the demos in `src/sideprojects/`. The site build writes their files to `doc
 Eleventy copies the original Molecular Dynamics demo's `public/` folder. If you edit its JavaScript source, [rebuild its bundle](src/sideprojects/molecular-dynamics-js/README.md#rebuild-the-bundle) before running the site build.
 
 See the [predator–prey benchmarks](benchmarks/predator-prey/README.md) to compare simulation and drawing performance against a Git revision.
+
+### Two Rivers
+
+The Three.js game ships as a checked-in standalone build. Install once with
+`cd src/sideprojects/two-rivers && bun install --frozen-lockfile`. From the
+repository root, use `bun run build-two-rivers` after edits and
+`bun test src/sideprojects/two-rivers` to check the simulation.
 
 ### Caverite
 

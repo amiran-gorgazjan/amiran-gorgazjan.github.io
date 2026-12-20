@@ -10,6 +10,7 @@ module.exports = function(eleventyConfig) {
         execFileSync("bun", ["run", "build-molecular-dynamics-worker"], { stdio: "inherit" });
     });
 
+    eleventyConfig.ignores.add("src/sideprojects/two-rivers/**");
     eleventyConfig.ignores.add("src/sideprojects/caverite/**");
     eleventyConfig.addWatchTarget("./src/");
 

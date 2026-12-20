@@ -7,6 +7,12 @@ title: Side Projects
 
 These are simple and fun (and not so simple, but still fun) side projects that I've worked on in my free time.
 
+## Two Rivers
+
+[Play Two Rivers](/sideprojects/two-rivers/), a relaxing renewable energy sandbox. Move earth between hexes, divert rivers and build a power grid to grow a mountain village into a city.
+
+Drag to orbit, scroll to zoom and select a tool to build. With Earth selected, click once to pick up soil and again to put it down.
+
 ## Caverite
 
 [Play Caverite](/sideprojects/caverite/), a precision platformer inspired by Celeste. Climb walls, dash through tight spaces and find your way to the exit.

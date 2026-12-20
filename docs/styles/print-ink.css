@@ -127,7 +127,7 @@ body::after {
 .breadcrumbs button span:first-child, #outline a::before { color: var(--red); font-weight: bold }
 main { padding-top: 12px; scrollbar-color: var(--edge) transparent }
 .gutter, .gutter::first-line { color: var(--muted) }
-.gutter { padding-right: 25px; width: 71px; transform: rotate(0.5deg) }
+.gutter { padding-right: 25px; width: 71px; transform: rotate(0.1deg) }
 .md-content { color: inherit; font-size: 15px; letter-spacing: -.36px; font-variant-ligatures: none }
 .md-content > :not(.readme) { max-width: 81.5ch }
 .md-content :is(h1,h2,h3) {
